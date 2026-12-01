@@ -1,5 +1,34 @@
-<div class="flex items-center gap-1 sm:gap-1.5 shrink-0 flex-wrap justify-end">
-            <button type="button" id="btnNavColecao" onclick="mudarAba('colecao')" class="px-2.5 py-2 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-[#C8E84B] text-xs font-bold transition">
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ACERVO - Gestão de Camisas</title>
+    <meta name="theme-color" content="#1B3B2B">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ACERVO">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; }
+    </style>
+</head>
+<body class="bg-[#0f1712] text-zinc-100 min-h-screen flex flex-col">
+
+    <!-- Topo -->
+    <header class="bg-[#1B3B2B] border-b border-[#2d5743] px-4 py-3 sticky top-0 z-30 flex items-center justify-between gap-2 shadow-lg">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <img id="headerUserAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120" alt="Usuário" class="w-9 h-9 rounded-full object-cover border border-[#C8E84B] bg-[#0f1712] shrink-0">
+            <div class="min-w-0">
+                <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-none truncate">ACERVO</h1>
+                <span id="headerUserLabel" class="text-[11px] text-[#C8E84B] font-semibold tracking-wider uppercase truncate block">Coleção Oficial</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 flex-wrap justify-end">
+            <button type="button" id="btnNavColecao" onclick="mudarAba('colecao')" class="px-2.5 py-2 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-[#C8E84B] text-xs font-extrabold ring-1 ring-[#C8E84B]/50 transition">
                 Coleção
             </button>
             <button type="button" id="btnNavDesejos" onclick="mudarAba('desejos')" class="px-2.5 py-2 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-white text-xs font-bold transition">
@@ -12,3 +41,1884 @@
                 Conexão
             </button>
         </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-xl w-full mx-auto p-4 pb-28">
+
+        <!-- Aviso -->
+        <div id="boxStatus" class="hidden mb-4 bg-amber-950/70 border border-amber-500/50 text-amber-200 rounded-2xl p-3.5 text-xs"></div>
+
+        <!-- ABA COLEÇÃO -->
+        <div id="abaColecao" class="space-y-5">
+            <div class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Resumo do Acervo</span>
+                        <h2 id="totalPecas" class="text-3xl font-extrabold text-white mt-0.5">0 <span class="text-sm font-normal text-zinc-400">peças</span></h2>
+                    </div>
+                    <div class="bg-[#C8E84B]/15 border border-[#C8E84B]/30 px-3 py-1.5 rounded-2xl">
+                        <span id="valorTotal" class="text-xs font-bold text-[#C8E84B]">R$ 0,00</span>
+                    </div>
+                </div>
+                <input type="text" id="inputBusca" oninput="filtrarCamisas()" placeholder="Buscar por clube, ano ou fornecedora..." class="w-full bg-[#0f1712] border border-[#2d5743] rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-[#C8E84B]">
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h3 class="font-bold text-sm text-zinc-200 uppercase">Suas Camisas</h3>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="contadorFiltro" class="text-xs text-zinc-400">Exibindo 0 itens</span>
+                    <button type="button" id="btnOrdenarCamisas" onclick="alternarOrdemCamisas()" class="px-2.5 py-1.5 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-[#C8E84B] border border-[#2d5743] text-xs font-bold transition">
+                        Ano: Crescente ↑
+                    </button>
+                </div>
+            </div>
+
+            <div id="gridCamisas" class="space-y-3">
+                <div class="text-center py-10 text-zinc-400 text-sm bg-[#163022]/40 rounded-3xl border border-dashed border-[#2d5743]">
+                    Carregando acervo...
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA DESEJOS (SEPARADA DA COLEÇÃO REAL) -->
+        <div id="abaDesejos" class="space-y-5 hidden">
+            <div class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-[#C8E84B] font-semibold">Lista de Desejos</span>
+                        <h2 id="totalDesejos" class="text-3xl font-extrabold text-white mt-0.5">0 <span class="text-sm font-normal text-zinc-400">alvos</span></h2>
+                    </div>
+                    <div class="bg-[#254837] border border-[#2d5743] px-3 py-1.5 rounded-2xl">
+                        <span id="valorDesejos" class="text-xs font-bold text-[#C8E84B]">R$ 0,00</span>
+                    </div>
+                </div>
+                <input type="text" id="inputBuscaDesejos" oninput="filtrarDesejos()" placeholder="Buscar desejo por clube, ano ou fornecedora..." class="w-full bg-[#0f1712] border border-[#2d5743] rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-[#C8E84B]">
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h3 class="font-bold text-sm text-zinc-200 uppercase">Camisas na Mira</h3>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="contadorDesejos" class="text-xs text-zinc-400">Exibindo 0 itens</span>
+                    <button type="button" id="btnOrdenarDesejos" onclick="alternarOrdemDesejos()" class="px-2.5 py-1.5 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-zinc-200 border border-[#2d5743] text-xs font-bold transition">
+                        Ano: Crescente ↑
+                    </button>
+                    <button type="button" onclick="abrirNovoCadastroParaDesejo()" class="px-3 py-1.5 rounded-xl bg-[#C8E84B] hover:bg-white text-[#1B3B2B] text-xs font-extrabold">
+                        + Novo Desejo
+                    </button>
+                </div>
+            </div>
+
+            <div id="gridDesejos" class="space-y-3">
+                <div class="text-center py-10 text-zinc-400 text-sm bg-[#163022]/40 rounded-3xl border border-dashed border-[#2d5743]">
+                    Carregando desejos...
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA NOVA CAMISA / DESEJO (CADASTRO UNIFICADO) -->
+        <div id="abaNova" class="space-y-5 hidden">
+            <div class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-4">
+                <div>
+                    <h3 class="font-bold text-white text-base">Cadastrar Camisa</h3>
+                    <p class="text-xs text-zinc-300">Escolha se a peça já faz parte da <strong>Coleção Real</strong> ou se vai para a <strong>Lista de Desejos</strong>.</p>
+                </div>
+
+                <!-- Seletor de destino -->
+                <div class="grid grid-cols-2 gap-2.5 bg-[#0f1712] p-1.5 rounded-2xl border border-[#2d5743]">
+                    <button type="button" id="btnDestinoColecao" onclick="selecionarDestinoCadastro('colecao')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-[#C8E84B] text-[#1B3B2B] transition">
+                        Coleção Real
+                    </button>
+                    <button type="button" id="btnDestinoDesejo" onclick="selecionarDestinoCadastro('desejo')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-transparent text-zinc-300 hover:text-white transition">
+                        Lista de Desejos
+                    </button>
+                </div>
+
+                <p id="dicaDestinoCadastro" class="text-xs text-emerald-300">
+                    Será salva na <strong>Coleção Real</strong> e contabilizada no resumo do acervo.
+                </p>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div onclick="document.getElementById('fileInputFrente').click()" class="border-2 border-dashed border-[#2d5743] hover:border-[#C8E84B] rounded-2xl p-4 text-center cursor-pointer bg-[#0f1712]/50 min-h-[140px] flex flex-col items-center justify-center">
+                        <input type="file" id="fileInputFrente" accept="image/*" class="hidden" onchange="processarFotoFrente(event)">
+                        <div id="previewFrente" class="flex flex-col items-center gap-1.5">
+                            <span id="labelFotoPrincipal" class="text-xs font-bold text-[#C8E84B]">Foto da Frente *</span>
+                            <span class="text-[11px] text-zinc-400">Toque para enviar</span>
+                        </div>
+                    </div>
+
+                    <div id="boxFotoCostasCadastro" onclick="document.getElementById('fileInputCostas').click()" class="border-2 border-dashed border-[#2d5743] hover:border-[#C8E84B] rounded-2xl p-4 text-center cursor-pointer bg-[#0f1712]/50 min-h-[140px] flex flex-col items-center justify-center">
+                        <input type="file" id="fileInputCostas" accept="image/*" class="hidden" onchange="processarFotoCostas(event)">
+                        <div id="previewCostas" class="flex flex-col items-center gap-1.5">
+                            <span class="text-xs font-bold text-white">Foto das Costas</span>
+                            <span class="text-[11px] text-zinc-400">Opcional</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="statusIA" class="hidden bg-[#254837] border border-[#C8E84B]/30 rounded-2xl p-3 text-center text-xs text-[#C8E84B]"></div>
+            </div>
+
+            <form id="formCamisa" onsubmit="salvarCamisa(event)" class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-4">
+                <h4 class="font-bold text-sm text-white border-b border-[#2d5743] pb-2">Informações da Peça</h4>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Clube / Seleção *</label>
+                        <input type="text" id="team_name" required placeholder="Ex: São Paulo FC" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Temporada / Ano *</label>
+                        <input type="text" id="season" required placeholder="Ex: 2017" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Modelo / Tipo</label>
+                        <select id="kit_type" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                            <option value="Titular">Titular (Home)</option>
+                            <option value="Reserva">Reserva (Away)</option>
+                            <option value="Terceira">Terceira (Third)</option>
+                            <option value="Especial">Especial / Goleiro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Fornecedora / Marca</label>
+                        <input type="text" id="supplier" placeholder="Ex: Penalty, Adidas" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Tamanho</label>
+                        <select id="size" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                            <option value="P">P</option>
+                            <option value="M">M</option>
+                            <option value="G" selected>G</option>
+                            <option value="GG">GG</option>
+                            <option value="XG">XG</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label id="labelValorCadastro" class="block text-xs text-zinc-300 mb-1">Valor Estimado (R$)</label>
+                        <input type="number" step="0.01" id="market_value" value="250.00" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label id="labelHistoriaCadastro" class="block text-xs text-zinc-300 mb-1">História / Detalhes</label>
+                    <input type="text" id="subtitle" placeholder="Ex: Patrocinador, patch ou conquista." class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                </div>
+
+                <button type="submit" id="btnSalvarCadastro" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3.5 rounded-2xl transition text-sm">
+                    Salvar na Coleção
+                </button>
+            </form>
+        </div>
+
+        <!-- ABA USUÁRIO (AUTENTICAÇÃO REAL + PERFIL) -->
+        <div id="abaUsuario" class="space-y-5 hidden">
+
+            <!-- ESTADO 1: CONTA CONECTADA -> PERFIL DETALHADO -->
+            <div id="perfilConectadoBox" class="hidden space-y-4">
+                <div class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-5">
+                    <div class="flex items-center justify-between border-b border-[#2d5743] pb-3">
+                        <div>
+                            <h3 class="font-bold text-white text-base">Perfil do Usuário</h3>
+                            <p class="text-xs text-zinc-300">Sessão autenticada e isolada no Supabase.</p>
+                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-700/50">
+                            Autenticado
+                        </span>
+                    </div>
+
+                    <!-- FICHA DETALHADA -->
+                    <div id="fichaPerfilDetalhada" class="space-y-4">
+                        <div class="flex items-center gap-4 bg-[#0f1712]/70 border border-[#2d5743] rounded-2xl p-4">
+                            <img id="detPerfilFoto" src="" alt="Foto do usuário" class="w-20 h-20 rounded-full object-cover border-2 border-[#C8E84B] bg-[#163022] shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <span class="text-[10px] uppercase tracking-wider font-bold text-[#C8E84B] block">Colecionador</span>
+                                <h4 id="detPerfilNome" class="text-lg font-extrabold text-white truncate mt-0.5"></h4>
+                                <p id="detPerfilEmail" class="text-xs text-zinc-300 truncate mt-0.5"></p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="bg-[#0f1712]/60 border border-[#2d5743]/70 rounded-2xl p-3.5">
+                                <span class="text-zinc-400 block">E-mail de acesso</span>
+                                <span id="detPerfilEmailInfo" class="font-bold text-white mt-1 block break-all"></span>
+                            </div>
+                            <div class="bg-[#0f1712]/60 border border-[#2d5743]/70 rounded-2xl p-3.5">
+                                <span class="text-zinc-400 block">Privacidade</span>
+                                <span class="font-bold text-emerald-300 mt-1 block">RLS Ativo (Conta Privada)</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 pt-1">
+                            <button type="button" onclick="abrirEditarPerfil()" class="flex-1 bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3.5 rounded-2xl transition text-sm">
+                                Editar Perfil
+                            </button>
+                            <button type="button" onclick="sairUsuario()" class="bg-[#254837] hover:bg-[#2d5743] text-zinc-200 font-bold px-4 py-3.5 rounded-2xl transition text-xs">
+                                Sair
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- FORMULÁRIO EDITAR PERFIL (FOTO E NOME) -->
+                    <form id="formEditarPerfil" onsubmit="salvarEdicaoPerfil(event)" class="hidden space-y-4 border-t border-[#2d5743] pt-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-sm text-[#C8E84B]">Editar Perfil</h4>
+                            <button type="button" onclick="cancelarEditarPerfil()" class="text-xs text-zinc-400 hover:text-white">Cancelar</button>
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <div onclick="document.getElementById('editUserPhotoInput').click()" class="relative w-20 h-20 rounded-full border-2 border-dashed border-[#2d5743] hover:border-[#C8E84B] bg-[#0f1712] flex items-center justify-center overflow-hidden cursor-pointer shrink-0">
+                                <img id="editUserPhotoPreview" src="" alt="Nova foto" class="w-full h-full object-cover">
+                            </div>
+                            <div class="flex-1 space-y-1.5">
+                                <label class="block text-xs font-bold text-white">Alterar Foto</label>
+                                <input type="file" id="editUserPhotoInput" accept="image/*" onchange="processarFotoEditarPerfil(event)" class="block w-full text-[11px] text-zinc-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#254837] file:text-[#C8E84B] hover:file:bg-[#2d5743]">
+                                <p class="text-[11px] text-zinc-400">Escolha uma nova foto se quiser trocar.</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-zinc-300 mb-1">Nome completo *</label>
+                            <input type="text" id="edit_user_name" required class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                        </div>
+
+                        <button type="submit" id="btnSalvarEdicaoPerfil" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3.5 rounded-2xl transition text-sm">
+                            Salvar Alterações do Perfil
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ESTADO 2: SEM CONTA CONECTADA -> LOGIN E CADASTRO REAL -->
+            <div id="perfilDesconectadoBox" class="space-y-5">
+                <form id="formLoginReal" onsubmit="entrarComEmailSenha(event)" class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-white text-base">Entrar na Conta</h3>
+                            <p class="text-xs text-zinc-300">Acesse seu acervo privado com e-mail e senha.</p>
+                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#254837] text-[#C8E84B]">Login</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">E-mail *</label>
+                        <input type="email" id="login_email" required placeholder="seu@email.com" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Senha *</label>
+                        <input type="password" id="login_password" required placeholder="Sua senha" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+
+                    <button type="submit" id="btnEntrarEmail" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3 rounded-2xl transition text-sm">
+                        Entrar
+                    </button>
+                </form>
+
+                <div class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-4">
+                    <div class="border-b border-[#2d5743] pb-3">
+                        <h3 class="font-bold text-white text-base">Criar Nova Conta</h3>
+                        <p class="text-xs text-zinc-300">Cria sua conta autenticada e seu perfil com foto no Supabase.</p>
+                    </div>
+
+                    <form id="formUsuario" onsubmit="salvarUsuario(event)" class="space-y-4">
+                        <div class="flex items-center gap-4">
+                            <div onclick="document.getElementById('userPhotoInput').click()" class="relative w-20 h-20 rounded-full border-2 border-dashed border-[#2d5743] hover:border-[#C8E84B] bg-[#0f1712] flex items-center justify-center overflow-hidden cursor-pointer shrink-0">
+                                <img id="userPhotoPreview" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200" alt="Foto do usuário" class="w-full h-full object-cover">
+                            </div>
+                            <div class="flex-1 space-y-1.5">
+                                <label class="block text-xs font-bold text-white">Foto do Usuário</label>
+                                <input type="file" id="userPhotoInput" accept="image/*" onchange="processarFotoUsuario(event)" class="block w-full text-[11px] text-zinc-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#254837] file:text-[#C8E84B] hover:file:bg-[#2d5743]">
+                                <p class="text-[11px] text-zinc-400">Enviada ao Storage ao criar a conta.</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-zinc-300 mb-1">Nome completo *</label>
+                            <input type="text" id="user_name" required placeholder="Ex: Maicon" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-zinc-300 mb-1">E-mail *</label>
+                            <input type="email" id="user_email" required placeholder="Ex: maicon@email.com" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-zinc-300 mb-1">Senha (mínimo 6 caracteres) *</label>
+                            <input type="password" id="user_password" required minlength="6" placeholder="Crie uma senha" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                        </div>
+
+                        <button type="submit" id="btnSalvarUsuario" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3.5 rounded-2xl transition text-sm">
+                            Criar Conta e Entrar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA CONFIGURAÇÃO -->
+        <div id="abaConfig" class="space-y-5 hidden">
+            <div class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-4">
+                <h3 class="font-bold text-white text-base">Conexão Supabase & IA</h3>
+                <p class="text-xs text-zinc-300">Cole apenas os links e chaves puros.</p>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Supabase Project URL</label>
+                        <input type="text" id="cfgSupabaseUrl" placeholder="https://hdwalxoaalbgyebfwenb.supabase.co" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Supabase Publishable Key</label>
+                        <input type="password" id="cfgSupabaseKey" placeholder="sb_publishable_..." class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Chave API da IA (Groq - começa com gsk_)</label>
+                        <input type="password" id="cfgAiKey" placeholder="gsk_..." class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+                    <button type="button" onclick="salvarCredenciais()" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3.5 rounded-2xl transition text-sm">
+                        Salvar e Conectar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- BOTÃO REDONDO FLUTUANTE (+ NOVA) MAIOR, CENTRALIZADO E COM + NO EIXO -->
+    <button type="button" id="btnFabNova" onclick="abrirNovoCadastroRapido()" title="Adicionar camisa ou desejo" aria-label="Adicionar nova camisa" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-16 h-16 rounded-full bg-[#C8E84B] hover:bg-white active:scale-95 text-[#1B3B2B] shadow-2xl border-2 border-[#0f1712] flex items-center justify-center transition">
+        <svg class="w-8 h-8 block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+    </button>
+
+    <!-- MODAL DE DETALHES E EDIÇÃO -->
+    <div id="modalDetalhes" onclick="fecharModalSeFundo(event)" style="display: none;" class="fixed inset-0 z-50 bg-black/80 items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-[#163022] border border-[#2d5743] rounded-3xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
+            <div class="relative bg-[#0f1712] flex flex-col items-center">
+                <div class="relative w-full flex items-center justify-center bg-[#0f1712]">
+                    <img id="detImagem" src="" onclick="abrirZoomFoto()" title="Clique para ampliar e dar zoom" alt="Camisa" class="w-full max-h-64 object-contain bg-[#0f1712] cursor-zoom-in">
+                    <button type="button" onclick="abrirZoomFoto()" class="absolute bottom-2.5 right-2.5 bg-black/75 hover:bg-black text-[#C8E84B] border border-[#2d5743] px-2.5 py-1 rounded-xl text-[11px] font-bold">
+                        🔍 Zoom
+                    </button>
+                </div>
+                <button type="button" onclick="fecharDetalhes()" class="absolute top-3 right-3 bg-[#163022] text-white px-3 py-1 rounded-full border border-[#2d5743] text-xs font-bold">
+                    ✕
+                </button>
+                <div id="barraLadosModal" class="flex items-center gap-2 py-2.5 px-3 bg-[#163022] w-full justify-center border-t border-[#2d5743]">
+                    <button type="button" id="btnLadoFrente" onclick="trocarLadoModal('frente')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#C8E84B] text-[#1B3B2B]">
+                        Frente
+                    </button>
+                    <button type="button" id="btnLadoCostas" onclick="trocarLadoModal('costas')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#254837] text-zinc-200">
+                        Costas
+                    </button>
+                </div>
+            </div>
+
+            <!-- MODO VISUALIZAÇÃO -->
+            <div id="modoVisualizacao" class="p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="detBadge" class="text-[11px] font-bold uppercase text-[#C8E84B] bg-[#254837] px-2.5 py-1 rounded-lg"></span>
+                    <span id="detValor" class="text-sm font-extrabold text-[#C8E84B]"></span>
+                </div>
+                <div>
+                    <h3 id="detClube" class="text-xl font-extrabold text-white"></h3>
+                    <p id="detHistoria" class="text-xs text-zinc-300 mt-1"></p>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                    <div class="bg-[#0f1712]/70 rounded-2xl p-3 border border-[#2d5743]/60">
+                        <span class="text-zinc-400 block">Fornecedora</span>
+                        <span id="detFornecedora" class="font-bold text-white mt-0.5 block"></span>
+                    </div>
+                    <div class="bg-[#0f1712]/70 rounded-2xl p-3 border border-[#2d5743]/60">
+                        <span class="text-zinc-400 block">Tamanho</span>
+                        <span id="detTamanho" class="font-bold text-white mt-0.5 block"></span>
+                    </div>
+                </div>
+
+                <button type="button" id="btnMoverParaColecao" onclick="moverDesejoParaColecao()" class="hidden w-full bg-[#254837] hover:bg-[#2d5743] text-[#C8E84B] border border-[#C8E84B]/40 font-extrabold py-2.5 rounded-2xl text-xs">
+                    ✓ Consegui! Mover para a Coleção Real
+                </button>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" id="btnEditarCamisa" onclick="abrirModoEdicao()" class="flex-1 bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3 rounded-2xl text-xs">
+                        Editar
+                    </button>
+                    <button type="button" id="btnExcluirCamisa" class="bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-800/60 font-bold px-3.5 py-3 rounded-2xl text-xs">
+                        Excluir
+                    </button>
+                    <button type="button" onclick="fecharDetalhes()" class="bg-[#254837] hover:bg-[#2d5743] text-white font-bold px-3.5 py-3 rounded-2xl text-xs">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+
+            <!-- MODO EDIÇÃO -->
+            <form id="modoEdicao" onsubmit="salvarEdicaoCamisa(event)" class="p-5 space-y-3 hidden">
+                <div class="flex items-center justify-between border-b border-[#2d5743] pb-2">
+                    <h4 class="font-bold text-sm text-[#C8E84B]">Editar Camisa</h4>
+                    <button type="button" onclick="cancelarEdicao()" class="text-xs text-zinc-400 hover:text-white">Cancelar</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] text-zinc-300 mb-1">Clube / Seleção *</label>
+                        <input type="text" id="edit_team_name" required class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-300 mb-1">Temporada / Ano *</label>
+                        <input type="text" id="edit_season" required class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] text-zinc-300 mb-1">Modelo / Tipo</label>
+                        <select id="edit_kit_type" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2 text-xs text-white">
+                            <option value="Titular">Titular (Home)</option>
+                            <option value="Reserva">Reserva (Away)</option>
+                            <option value="Terceira">Terceira (Third)</option>
+                            <option value="Especial">Especial / Goleiro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-300 mb-1">Fornecedora</label>
+                        <input type="text" id="edit_supplier" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] text-zinc-300 mb-1">Tamanho</label>
+                        <select id="edit_size" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2 text-xs text-white">
+                            <option value="P">P</option>
+                            <option value="M">M</option>
+                            <option value="G">G</option>
+                            <option value="GG">GG</option>
+                            <option value="XG">XG</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-300 mb-1">Valor Estimado (R$)</label>
+                        <input type="number" step="0.01" id="edit_market_value" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] text-zinc-300 mb-1">História / Detalhes</label>
+                    <input type="text" id="edit_subtitle" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+
+                <div class="bg-[#0f1712]/70 border border-dashed border-[#2d5743] rounded-2xl p-3 space-y-2">
+                    <label class="block text-[11px] font-bold text-[#C8E84B]">Adicionar / Alterar Foto das Costas</label>
+                    <input type="file" id="editFileCostas" accept="image/*" onchange="previewEdicaoCostas(event)" class="block w-full text-[11px] text-zinc-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#254837] file:text-[#C8E84B] hover:file:bg-[#2d5743]">
+                    <span id="statusEditCostas" class="block text-[11px] text-zinc-400"></span>
+                </div>
+
+                <button type="submit" id="btnSalvarEdicao" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3 rounded-2xl transition text-xs">
+                    Salvar Alterações
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JANELA FLUTUANTE DE ZOOM DA FOTO -->
+    <div id="modalZoomFoto" onclick="fecharZoomSeFundo(event)" style="display: none;" class="fixed inset-0 z-[60] bg-black/95 flex-col justify-between p-4 select-none">
+        <div class="flex items-center justify-between gap-2 max-w-3xl w-full mx-auto z-10">
+            <div class="flex items-center gap-2 bg-[#163022]/90 border border-[#2d5743] px-3 py-1.5 rounded-2xl">
+                <span id="zoomLadoLabel" class="text-xs font-extrabold text-[#C8E84B] uppercase">Frente</span>
+                <span id="zoomNivelLabel" class="text-xs font-bold text-zinc-300">1.0x</span>
+            </div>
+            <button type="button" onclick="fecharZoomFoto()" class="bg-[#163022] hover:bg-[#254837] text-white border border-[#2d5743] px-3.5 py-1.5 rounded-2xl text-xs font-extrabold">
+                ✕ Fechar
+            </button>
+        </div>
+
+        <div id="zoomViewport" class="flex-1 w-full max-w-3xl mx-auto my-3 overflow-hidden rounded-3xl border border-[#2d5743]/60 bg-[#080d0a] flex items-center justify-center relative">
+            <img id="zoomImagem" src="" onpointerdown="iniciarArrastoZoom(event)" onpointermove="moverArrastoZoom(event)" onpointerup="pararArrastoZoom()" onpointercancel="pararArrastoZoom()" onclick="alternarZoomRapido(event)" alt="Zoom da camisa" class="max-h-full max-w-full object-contain transition-transform duration-150 ease-out touch-none cursor-zoom-in">
+        </div>
+
+        <div class="flex items-center justify-center gap-2.5 max-w-3xl w-full mx-auto z-10">
+            <button type="button" onclick="ajustarZoom(-0.5)" class="bg-[#163022] hover:bg-[#254837] text-white border border-[#2d5743] w-11 h-11 rounded-2xl text-lg font-extrabold flex items-center justify-center">
+                −
+            </button>
+            <button type="button" onclick="resetarZoom()" class="bg-[#254837] hover:bg-[#2d5743] text-[#C8E84B] border border-[#2d5743] px-4 h-11 rounded-2xl text-xs font-extrabold">
+                Resetar (1x)
+            </button>
+            <button type="button" onclick="ajustarZoom(0.5)" class="bg-[#163022] hover:bg-[#254837] text-white border border-[#2d5743] w-11 h-11 rounded-2xl text-lg font-extrabold flex items-center justify-center">
+                +
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_SB_URL = 'https://hdwalxoaalbgyebfwenb.supabase.co';
+        const DEFAULT_SB_KEY = 'sb_publishable_sza7rhVtjIenFp1In2OLIA_sAI7UImM';
+        const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200';
+        const DEFAULT_JERSEY_IMG = 'https://images.unsplash.com/photo-1518063319789-7217e6a22700?w=500';
+
+        let supabaseClient = null;
+        let listaCamisasGlobal = [];
+        let listaExibidaAtual = [];
+        let listaDesejosGlobal = [];
+        let listaDesejosExibida = [];
+        let ordemAnoCamisas = 'asc'; // 'asc' (crescente) | 'desc' (decrescente)
+        let ordemAnoDesejos = 'asc'; // 'asc' (crescente) | 'desc' (decrescente)
+        let camisaSelecionada = null;
+        let desejoSelecionado = null;
+        let destinoCadastroAtual = 'colecao'; // 'colecao' | 'desejo'
+        let abaAtivaAtual = 'colecao';
+        let fotoFrenteAtual = '';
+        let fotoCostasAtual = '';
+        let sessaoAuth = null;
+        let usuarioLogado = null;
+        let fotoUsuarioPreviewUrl = '';
+        let fotoEditarPerfilPreviewUrl = '';
+
+        // Estado da janela flutuante de zoom
+        let zoomEscala = 1;
+        let zoomOffsetX = 0;
+        let zoomOffsetY = 0;
+        let arrastandoZoom = false;
+        let arrastoInicioX = 0;
+        let arrastoInicioY = 0;
+        let moveuNoArrasto = false;
+
+        function atualizarDestaqueMenu(abaAtiva) {
+            const mapaBotoes = {
+                colecao: document.getElementById('btnNavColecao'),
+                desejos: document.getElementById('btnNavDesejos'),
+                usuario: document.getElementById('btnNavUsuario'),
+                config: document.getElementById('btnNavConfig')
+            };
+
+            const clsAtivo = "px-2.5 py-2 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-[#C8E84B] text-xs font-extrabold ring-1 ring-[#C8E84B]/50 transition";
+            const clsInativo = "px-2.5 py-2 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-white text-xs font-bold transition";
+
+            Object.entries(mapaBotoes).forEach(([chave, btn]) => {
+                if (!btn) return;
+                btn.className = chave === abaAtiva ? clsAtivo : clsInativo;
+            });
+        }
+
+        function extrairAnoNumerico(season) {
+            if (!season) return 0;
+            const match = String(season).match(/\d{2,4}/);
+            if (!match) return 0;
+            let ano = parseInt(match[0], 10);
+            if (match[0].length === 2) {
+                ano += ano >= 50 ? 1900 : 2000;
+            }
+            return ano;
+        }
+
+        function ordenarListaPorAno(lista, direcao) {
+            const fator = direcao === 'desc' ? -1 : 1;
+            return [...lista].sort((a, b) => {
+                const anoA = extrairAnoNumerico(a.season);
+                const anoB = extrairAnoNumerico(b.season);
+                if (anoA !== anoB) {
+                    return (anoA - anoB) * fator;
+                }
+                const dataA = new Date(a.created_at || 0).getTime();
+                const dataB = new Date(b.created_at || 0).getTime();
+                return (dataA - dataB) * fator;
+            });
+        }
+
+        function atualizarLabelBotaoOrdem(idBotao, direcao) {
+            const btn = document.getElementById(idBotao);
+            if (!btn) return;
+            btn.textContent = direcao === 'asc' ? 'Ano: Crescente ↑' : 'Ano: Decrescente ↓';
+        }
+
+        function alternarOrdemCamisas() {
+            ordemAnoCamisas = ordemAnoCamisas === 'asc' ? 'desc' : 'asc';
+            atualizarLabelBotaoOrdem('btnOrdenarCamisas', ordemAnoCamisas);
+            filtrarCamisas();
+        }
+
+        function alternarOrdemDesejos() {
+            ordemAnoDesejos = ordemAnoDesejos === 'asc' ? 'desc' : 'asc';
+            atualizarLabelBotaoOrdem('btnOrdenarDesejos', ordemAnoDesejos);
+            filtrarDesejos();
+        }
+
+        function atualizarVisibilidadeFab(aba) {
+            const fab = document.getElementById('btnFabNova');
+            if (!fab) return;
+            if (aba === 'nova' || !sessaoAuth) {
+                fab.classList.add('hidden');
+            } else {
+                fab.classList.remove('hidden');
+            }
+        }
+
+        function exigirAutenticacao(abaAlvo) {
+            if (sessaoAuth && sessaoAuth.user) return true;
+            mostrarAviso("Entre com seu e-mail e senha na aba Usuário para acessar e gerenciar seu acervo.");
+            if (abaAlvo !== 'usuario' && abaAlvo !== 'config') {
+                mudarAba('usuario');
+                return false;
+            }
+            return true;
+        }
+
+        function abrirNovoCadastroRapido() {
+            if (!exigirAutenticacao('nova')) return;
+            selecionarDestinoCadastro(abaAtivaAtual === 'desejos' ? 'desejo' : 'colecao');
+            mudarAba('nova');
+        }
+
+        function selecionarDestinoCadastro(destino) {
+            destinoCadastroAtual = destino === 'desejo' ? 'desejo' : 'colecao';
+            const btnColecao = document.getElementById('btnDestinoColecao');
+            const btnDesejo = document.getElementById('btnDestinoDesejo');
+            const dica = document.getElementById('dicaDestinoCadastro');
+            const labelFoto = document.getElementById('labelFotoPrincipal');
+            const labelValor = document.getElementById('labelValorCadastro');
+            const labelHistoria = document.getElementById('labelHistoriaCadastro');
+            const btnSalvar = document.getElementById('btnSalvarCadastro');
+
+            const ativoCls = "py-2.5 px-3 rounded-xl text-xs font-extrabold bg-[#C8E84B] text-[#1B3B2B] transition";
+            const inativoCls = "py-2.5 px-3 rounded-xl text-xs font-bold bg-transparent text-zinc-300 hover:text-white transition";
+
+            if (destinoCadastroAtual === 'desejo') {
+                btnColecao.className = inativoCls;
+                btnDesejo.className = ativoCls;
+                dica.innerHTML = 'Será salva na <strong>Lista de Desejos</strong> (frente e costas opcionais), separada da coleção real.';
+                labelFoto.textContent = 'Foto da Frente';
+                labelValor.textContent = 'Valor-Alvo (R$)';
+                labelHistoria.textContent = 'Observações do Garimpo';
+                btnSalvar.textContent = 'Salvar na Lista de Desejos';
+            } else {
+                btnColecao.className = ativoCls;
+                btnDesejo.className = inativoCls;
+                dica.innerHTML = 'Será salva na <strong>Coleção Real</strong> e contabilizada no resumo do acervo.';
+                labelFoto.textContent = 'Foto da Frente *';
+                labelValor.textContent = 'Valor Estimado (R$)';
+                labelHistoria.textContent = 'História / Detalhes';
+                btnSalvar.textContent = 'Salvar na Coleção';
+            }
+        }
+
+        function abrirNovoCadastroParaDesejo() {
+            if (!exigirAutenticacao('nova')) return;
+            selecionarDestinoCadastro('desejo');
+            mudarAba('nova');
+        }
+
+        function aplicarTransformacaoZoom() {
+            const img = document.getElementById('zoomImagem');
+            img.style.transform = `translate(${zoomOffsetX}px, ${zoomOffsetY}px) scale(${zoomEscala})`;
+            img.style.cursor = zoomEscala > 1 ? (arrastandoZoom ? 'grabbing' : 'grab') : 'zoom-in';
+            document.getElementById('zoomNivelLabel').textContent = `${zoomEscala.toFixed(1)}x`;
+        }
+
+        function resetarZoom() {
+            zoomEscala = 1;
+            zoomOffsetX = 0;
+            zoomOffsetY = 0;
+            aplicarTransformacaoZoom();
+        }
+
+        function ajustarZoom(delta) {
+            const novoValor = Math.min(3.5, Math.max(1, Number((zoomEscala + delta).toFixed(1))));
+            zoomEscala = novoValor;
+            if (zoomEscala === 1) {
+                zoomOffsetX = 0;
+                zoomOffsetY = 0;
+            }
+            aplicarTransformacaoZoom();
+        }
+
+        function alternarZoomRapido(event) {
+            event.stopPropagation();
+            if (moveuNoArrasto) {
+                moveuNoArrasto = false;
+                return;
+            }
+            if (zoomEscala > 1) {
+                resetarZoom();
+            } else {
+                zoomEscala = 2.0;
+                aplicarTransformacaoZoom();
+            }
+        }
+
+        function iniciarArrastoZoom(event) {
+            if (zoomEscala <= 1) return;
+            arrastandoZoom = true;
+            moveuNoArrasto = false;
+            arrastoInicioX = event.clientX - zoomOffsetX;
+            arrastoInicioY = event.clientY - zoomOffsetY;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            aplicarTransformacaoZoom();
+        }
+
+        function moverArrastoZoom(event) {
+            if (!arrastandoZoom || zoomEscala <= 1) return;
+            const novoX = event.clientX - arrastoInicioX;
+            const novoY = event.clientY - arrastoInicioY;
+            if (Math.abs(novoX - zoomOffsetX) > 3 || Math.abs(novoY - zoomOffsetY) > 3) {
+                moveuNoArrasto = true;
+            }
+            const limite = 180 * (zoomEscala - 1);
+            zoomOffsetX = Math.max(-limite, Math.min(limite, novoX));
+            zoomOffsetY = Math.max(-limite, Math.min(limite, novoY));
+            aplicarTransformacaoZoom();
+        }
+
+        function pararArrastoZoom() {
+            if (!arrastandoZoom) return;
+            arrastandoZoom = false;
+            aplicarTransformacaoZoom();
+        }
+
+        function abrirZoomFoto() {
+            const srcAtual = document.getElementById('detImagem').src;
+            if (!srcAtual) return;
+
+            const ehCostas = Boolean(fotoCostasAtual) && srcAtual === fotoCostasAtual;
+            document.getElementById('zoomLadoLabel').textContent = ehCostas ? 'Costas' : 'Frente';
+            document.getElementById('zoomImagem').src = srcAtual;
+            resetarZoom();
+            document.getElementById('modalZoomFoto').style.display = 'flex';
+        }
+
+        function fecharZoomFoto() {
+            resetarZoom();
+            document.getElementById('modalZoomFoto').style.display = 'none';
+        }
+
+        function fecharZoomSeFundo(event) {
+            if (event.target.id === 'modalZoomFoto' || event.target.id === 'zoomViewport') {
+                fecharZoomFoto();
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && document.getElementById('modalZoomFoto').style.display === 'flex') {
+                fecharZoomFoto();
+            }
+        });
+
+        function mostrarAviso(msg) {
+            const box = document.getElementById('boxStatus');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        function esconderAviso() {
+            document.getElementById('boxStatus').classList.add('hidden');
+        }
+
+        function mudarAba(aba) {
+            if ((aba === 'colecao' || aba === 'desejos' || aba === 'nova') && (!sessaoAuth || !sessaoAuth.user)) {
+                aba = 'usuario';
+                mostrarAviso("Faça login ou crie sua conta para acessar sua coleção e lista de desejos.");
+            }
+
+            abaAtivaAtual = aba;
+            atualizarDestaqueMenu(aba);
+
+            document.getElementById('abaColecao').classList.add('hidden');
+            document.getElementById('abaDesejos').classList.add('hidden');
+            document.getElementById('abaNova').classList.add('hidden');
+            document.getElementById('abaUsuario').classList.add('hidden');
+            document.getElementById('abaConfig').classList.add('hidden');
+
+            atualizarVisibilidadeFab(aba);
+
+            if (aba === 'colecao') {
+                document.getElementById('abaColecao').classList.remove('hidden');
+                carregarCamisas();
+            } else if (aba === 'desejos') {
+                document.getElementById('abaDesejos').classList.remove('hidden');
+                carregarDesejos();
+            } else if (aba === 'nova') {
+                document.getElementById('abaNova').classList.remove('hidden');
+                selecionarDestinoCadastro(destinoCadastroAtual);
+            } else if (aba === 'usuario') {
+                document.getElementById('abaUsuario').classList.remove('hidden');
+                sincronizarEstadoAbaUsuario();
+            } else if (aba === 'config') {
+                document.getElementById('abaConfig').classList.remove('hidden');
+            }
+        }
+
+        function redimensionarImagem(base64Str, maxWidth = 800, quality = 0.8) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.src = base64Str;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > maxWidth) {
+                        height = Math.round((height * maxWidth) / width);
+                        width = maxWidth;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                };
+            });
+        }
+
+        function processarFotoUsuario(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                fotoUsuarioPreviewUrl = await redimensionarImagem(e.target.result, 400, 0.82);
+                document.getElementById('userPhotoPreview').src = fotoUsuarioPreviewUrl;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function processarFotoEditarPerfil(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                fotoEditarPerfilPreviewUrl = await redimensionarImagem(e.target.result, 400, 0.82);
+                document.getElementById('editUserPhotoPreview').src = fotoEditarPerfilPreviewUrl;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function sincronizarEstadoAbaUsuario() {
+            const conectadoBox = document.getElementById('perfilConectadoBox');
+            const desconectadoBox = document.getElementById('perfilDesconectadoBox');
+
+            if (sessaoAuth && sessaoAuth.user) {
+                const nomeExibicao = (usuarioLogado && usuarioLogado.full_name)
+                    || sessaoAuth.user.user_metadata?.full_name
+                    || sessaoAuth.user.email.split('@')[0];
+                const emailExibicao = (usuarioLogado && usuarioLogado.email) || sessaoAuth.user.email;
+                const avatarSrc = (usuarioLogado && usuarioLogado.avatar_url) || DEFAULT_AVATAR;
+
+                conectadoBox.classList.remove('hidden');
+                desconectadoBox.classList.add('hidden');
+
+                document.getElementById('detPerfilFoto').src = avatarSrc;
+                document.getElementById('detPerfilNome').textContent = nomeExibicao;
+                document.getElementById('detPerfilEmail').textContent = emailExibicao;
+                document.getElementById('detPerfilEmailInfo').textContent = emailExibicao;
+
+                document.getElementById('fichaPerfilDetalhada').classList.remove('hidden');
+                document.getElementById('formEditarPerfil').classList.add('hidden');
+            } else {
+                conectadoBox.classList.add('hidden');
+                desconectadoBox.classList.remove('hidden');
+            }
+        }
+
+        function aplicarUsuarioNaTela(perfil, session) {
+            sessaoAuth = session || null;
+            usuarioLogado = perfil || null;
+
+            const headerAvatar = document.getElementById('headerUserAvatar');
+            const headerLabel = document.getElementById('headerUserLabel');
+
+            if (sessaoAuth && sessaoAuth.user) {
+                const nomeCurto = (usuarioLogado && usuarioLogado.full_name)
+                    || sessaoAuth.user.user_metadata?.full_name
+                    || sessaoAuth.user.email;
+                headerAvatar.src = (usuarioLogado && usuarioLogado.avatar_url) || DEFAULT_AVATAR;
+                headerLabel.textContent = nomeCurto;
+            } else {
+                headerAvatar.src = DEFAULT_AVATAR;
+                headerLabel.textContent = 'Entrar / Cadastrar';
+            }
+
+            sincronizarEstadoAbaUsuario();
+            atualizarVisibilidadeFab(abaAtivaAtual);
+        }
+
+        async function carregarPerfilDoUsuarioAuth(user) {
+            if (!supabaseClient || !user) return null;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .maybeSingle();
+
+                if (!error && data) {
+                    return data;
+                }
+
+                const payloadInicial = {
+                    user_id: user.id,
+                    email: user.email,
+                    full_name: user.user_metadata?.full_name || user.email.split('@')[0],
+                    avatar_url: null
+                };
+
+                const { data: criado } = await supabaseClient
+                    .from('profiles')
+                    .upsert([payloadInicial], { onConflict: 'user_id' })
+                    .select()
+                    .maybeSingle();
+
+                return criado || payloadInicial;
+            } catch (e) {
+                return {
+                    user_id: user.id,
+                    email: user.email,
+                    full_name: user.user_metadata?.full_name || user.email.split('@')[0],
+                    avatar_url: null
+                };
+            }
+        }
+
+        function limparDadosLocaisAoSair() {
+            listaCamisasGlobal = [];
+            listaExibidaAtual = [];
+            listaDesejosGlobal = [];
+            listaDesejosExibida = [];
+            atualizarResumo([]);
+            atualizarResumoDesejos([]);
+            filtrarCamisas();
+            filtrarDesejos();
+        }
+
+        async function entrarComEmailSenha(event) {
+            event.preventDefault();
+            const email = document.getElementById('login_email').value.trim().toLowerCase();
+            const password = document.getElementById('login_password').value;
+
+            if (!email || !password) {
+                alert("Digite e-mail e senha.");
+                return;
+            }
+            if (!supabaseClient) {
+                alert("Supabase não conectado. Verifique a aba Conexão.");
+                return;
+            }
+
+            const btn = document.getElementById('btnEntrarEmail');
+            btn.disabled = true;
+            btn.textContent = "Entrando...";
+
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+                if (error) throw new Error(error.message);
+
+                const perfil = await carregarPerfilDoUsuarioAuth(data.user);
+                aplicarUsuarioNaTela(perfil, data.session);
+                document.getElementById('login_password').value = '';
+                esconderAviso();
+                mudarAba('colecao');
+            } catch (err) {
+                alert("Erro ao entrar: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Entrar";
+            }
+        }
+
+        async function salvarUsuario(event) {
+            event.preventDefault();
+            if (!supabaseClient) {
+                alert("Configure o Supabase na aba Conexão primeiro.");
+                mudarAba('config');
+                return;
+            }
+
+            const nome = document.getElementById('user_name').value.trim();
+            const email = document.getElementById('user_email').value.trim().toLowerCase();
+            const password = document.getElementById('user_password').value;
+
+            if (!nome || !email || password.length < 6) {
+                alert("Preencha nome, e-mail e senha (mínimo 6 caracteres).");
+                return;
+            }
+
+            const btn = document.getElementById('btnSalvarUsuario');
+            btn.disabled = true;
+            btn.textContent = "Criando conta...";
+
+            try {
+                const { data: authData, error: authError } = await supabaseClient.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        data: { full_name: nome }
+                    }
+                });
+
+                if (authError) throw new Error(authError.message);
+
+                const user = authData.user;
+                const session = authData.session;
+
+                if (!user) {
+                    throw new Error("Não foi possível concluir o cadastro.");
+                }
+
+                if (!session) {
+                    alert("Conta criada! Se a confirmação de e-mail estiver ativa no Supabase, confirme no seu e-mail antes de entrar.");
+                    return;
+                }
+
+                let avatarUrlFinal = '';
+                const arquivoFoto = document.getElementById('userPhotoInput').files[0];
+                if (arquivoFoto) {
+                    avatarUrlFinal = await enviarArquivoStorage(arquivoFoto, 'avatar');
+                }
+
+                const payloadPerfil = {
+                    user_id: user.id,
+                    full_name: nome,
+                    email: email,
+                    avatar_url: avatarUrlFinal || null
+                };
+
+                const { data: perfilData, error: perfilError } = await supabaseClient
+                    .from('profiles')
+                    .upsert([payloadPerfil], { onConflict: 'user_id' })
+                    .select()
+                    .single();
+
+                if (perfilError) throw new Error(perfilError.message);
+
+                fotoUsuarioPreviewUrl = '';
+                document.getElementById('formUsuario').reset();
+                document.getElementById('userPhotoPreview').src = DEFAULT_AVATAR;
+
+                aplicarUsuarioNaTela(perfilData || payloadPerfil, session);
+                esconderAviso();
+                alert("Conta criada e conectada com sucesso!");
+                mudarAba('colecao');
+            } catch (err) {
+                alert("Erro ao criar conta: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Criar Conta e Entrar";
+            }
+        }
+
+        function abrirEditarPerfil() {
+            if (!sessaoAuth || !sessaoAuth.user) return;
+            const nomeAtual = (usuarioLogado && usuarioLogado.full_name)
+                || sessaoAuth.user.user_metadata?.full_name
+                || '';
+            fotoEditarPerfilPreviewUrl = (usuarioLogado && usuarioLogado.avatar_url) || '';
+            document.getElementById('editUserPhotoPreview').src = fotoEditarPerfilPreviewUrl || DEFAULT_AVATAR;
+            document.getElementById('editUserPhotoInput').value = '';
+            document.getElementById('edit_user_name').value = nomeAtual;
+
+            document.getElementById('fichaPerfilDetalhada').classList.add('hidden');
+            document.getElementById('formEditarPerfil').classList.remove('hidden');
+        }
+
+        function cancelarEditarPerfil() {
+            document.getElementById('formEditarPerfil').classList.add('hidden');
+            document.getElementById('fichaPerfilDetalhada').classList.remove('hidden');
+        }
+
+        async function salvarEdicaoPerfil(event) {
+            event.preventDefault();
+            if (!supabaseClient || !sessaoAuth || !sessaoAuth.user) return;
+
+            const novoNome = document.getElementById('edit_user_name').value.trim();
+            if (!novoNome) {
+                alert("Preencha o nome completo.");
+                return;
+            }
+
+            const btn = document.getElementById('btnSalvarEdicaoPerfil');
+            btn.disabled = true;
+            btn.textContent = "Salvando...";
+
+            try {
+                let avatarUrlFinal = fotoEditarPerfilPreviewUrl || '';
+                const arquivoFoto = document.getElementById('editUserPhotoInput').files[0];
+                if (arquivoFoto) {
+                    avatarUrlFinal = await enviarArquivoStorage(arquivoFoto, 'avatar');
+                }
+
+                const payload = {
+                    user_id: sessaoAuth.user.id,
+                    email: sessaoAuth.user.email,
+                    full_name: novoNome,
+                    avatar_url: avatarUrlFinal || null
+                };
+
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .upsert([payload], { onConflict: 'user_id' })
+                    .select()
+                    .single();
+
+                if (error) throw new Error(error.message);
+
+                await supabaseClient.auth.updateUser({
+                    data: { full_name: novoNome }
+                });
+
+                aplicarUsuarioNaTela(data || payload, sessaoAuth);
+                alert("Perfil atualizado com sucesso!");
+            } catch (err) {
+                alert("Erro ao editar perfil: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Salvar Alterações do Perfil";
+            }
+        }
+
+        async function sairUsuario() {
+            if (!confirm("Deseja sair desta conta?")) return;
+            try {
+                if (supabaseClient) {
+                    await supabaseClient.auth.signOut();
+                }
+            } finally {
+                fotoUsuarioPreviewUrl = '';
+                fotoEditarPerfilPreviewUrl = '';
+                aplicarUsuarioNaTela(null, null);
+                limparDadosLocaisAoSair();
+                mudarAba('usuario');
+            }
+        }
+
+        async function iniciarApp() {
+            atualizarDestaqueMenu(abaAtivaAtual);
+            atualizarLabelBotaoOrdem('btnOrdenarCamisas', ordemAnoCamisas);
+            atualizarLabelBotaoOrdem('btnOrdenarDesejos', ordemAnoDesejos);
+
+            const url = (localStorage.getItem('acervo_sb_url') || '').trim() || DEFAULT_SB_URL;
+            const key = (localStorage.getItem('acervo_sb_key') || '').trim() || DEFAULT_SB_KEY;
+            const aiKey = (localStorage.getItem('acervo_ai_key') || '').trim();
+
+            document.getElementById('cfgSupabaseUrl').value = url;
+            document.getElementById('cfgSupabaseKey').value = key;
+            document.getElementById('cfgAiKey').value = aiKey;
+
+            if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+                mostrarAviso("A biblioteca do Supabase não carregou. Verifique a conexão com a internet e recarregue.");
+                return;
+            }
+
+            try {
+                supabaseClient = window.supabase.createClient(url, key);
+                esconderAviso();
+
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session && session.user) {
+                    const perfil = await carregarPerfilDoUsuarioAuth(session.user);
+                    aplicarUsuarioNaTela(perfil, session);
+                    mudarAba('colecao');
+                } else {
+                    aplicarUsuarioNaTela(null, null);
+                    limparDadosLocaisAoSair();
+                    mudarAba('usuario');
+                }
+            } catch (e) {
+                mostrarAviso("Erro ao conectar ao Supabase: " + e.message);
+            }
+        }
+
+        function salvarCredenciais() {
+            const url = document.getElementById('cfgSupabaseUrl').value.trim() || DEFAULT_SB_URL;
+            const key = document.getElementById('cfgSupabaseKey').value.trim() || DEFAULT_SB_KEY;
+            const aiKey = document.getElementById('cfgAiKey').value.trim().replace(/[^\x20-\x7E]/g, '');
+
+            localStorage.setItem('acervo_sb_url', url);
+            localStorage.setItem('acervo_sb_key', key);
+            localStorage.setItem('acervo_ai_key', aiKey);
+
+            alert("Credenciais salvas!");
+            iniciarApp();
+        }
+
+        function separarDadosCamisa(camisa) {
+            const rawSubtitle = camisa.subtitle || '';
+            const marcador = '||COSTAS:';
+            const idx = rawSubtitle.indexOf(marcador);
+            if (idx !== -1) {
+                return {
+                    historia: rawSubtitle.slice(0, idx).trim(),
+                    frenteUrl: camisa.image_url || DEFAULT_JERSEY_IMG,
+                    costasUrl: rawSubtitle.slice(idx + marcador.length).trim()
+                };
+            }
+            return {
+                historia: rawSubtitle,
+                frenteUrl: camisa.image_url || DEFAULT_JERSEY_IMG,
+                costasUrl: ''
+            };
+        }
+
+        function separarDadosDesejo(desejo) {
+            const rawNotes = desejo.notes || '';
+            const marcador = '||COSTAS:';
+            const idx = rawNotes.indexOf(marcador);
+            if (idx !== -1) {
+                return {
+                    observacoes: rawNotes.slice(0, idx).trim(),
+                    frenteUrl: desejo.image_url || DEFAULT_JERSEY_IMG,
+                    costasUrl: rawNotes.slice(idx + marcador.length).trim()
+                };
+            }
+            return {
+                observacoes: rawNotes,
+                frenteUrl: desejo.image_url || DEFAULT_JERSEY_IMG,
+                costasUrl: ''
+            };
+        }
+
+        async function carregarCamisas() {
+            if (!supabaseClient || !sessaoAuth || !sessaoAuth.user) return;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('jerseys')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    mostrarAviso("Erro ao carregar camisas: " + error.message);
+                    document.getElementById('gridCamisas').innerHTML = `<div class="text-center py-8 text-zinc-400 text-xs">Não foi possível carregar as camisas.</div>`;
+                    return;
+                }
+
+                esconderAviso();
+                listaCamisasGlobal = data || [];
+                atualizarResumo(listaCamisasGlobal);
+                filtrarCamisas();
+            } catch (err) {
+                mostrarAviso("Falha inesperada ao carregar camisas: " + err.message);
+            }
+        }
+
+        function renderizarLista(camisas) {
+            listaExibidaAtual = camisas;
+            const grid = document.getElementById('gridCamisas');
+
+            if (camisas.length === 0) {
+                grid.innerHTML = `<div class="text-center py-10 text-zinc-400 text-sm bg-[#163022]/40 rounded-3xl border border-dashed border-[#2d5743]">Nenhuma camisa cadastrada ainda.</div>`;
+                return;
+            }
+
+            grid.innerHTML = camisas.map((c, idx) => {
+                const info = separarDadosCamisa(c);
+                const temCostas = Boolean(info.costasUrl);
+                return `
+                    <div onclick="abrirDetalhesPorIndice(${idx})" role="button" tabindex="0" class="bg-[#163022] border border-[#2d5743] rounded-3xl p-4 flex items-center space-x-4 shadow-md hover:border-[#C8E84B] transition cursor-pointer">
+                        <img src="${info.frenteUrl}" class="w-20 h-20 object-cover rounded-2xl bg-zinc-800 border border-[#2d5743] shrink-0" alt="Camisa">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase text-[#C8E84B] bg-[#254837] px-2 py-0.5 rounded-md truncate">${c.kit_type || 'Titular'} • ${c.season}${temCostas ? ' • 2 Fotos' : ''}</span>
+                                <span class="text-xs font-bold text-zinc-300 shrink-0">R$ ${Number(c.market_value || 0).toFixed(2)}</span>
+                            </div>
+                            <h4 class="font-extrabold text-white text-base truncate mt-1">${c.team_name}</h4>
+                            <p class="text-xs text-zinc-400 truncate mt-0.5">${info.historia || c.supplier || 'Toque para ver detalhes'}</p>
+                        </div>
+                        <span class="text-zinc-400 text-base shrink-0">›</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- FUNÇÕES DA ABA DESEJOS (SEPARADA DA COLEÇÃO REAL) ---
+        async function carregarDesejos() {
+            if (!supabaseClient || !sessaoAuth || !sessaoAuth.user) return;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('wishlist')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    mostrarAviso("Erro ao carregar desejos: " + error.message);
+                    document.getElementById('gridDesejos').innerHTML = `<div class="text-center py-8 text-zinc-400 text-xs">Tabela wishlist indisponível.</div>`;
+                    return;
+                }
+
+                esconderAviso();
+                listaDesejosGlobal = data || [];
+                atualizarResumoDesejos(listaDesejosGlobal);
+                filtrarDesejos();
+            } catch (err) {
+                mostrarAviso("Falha inesperada ao carregar desejos: " + err.message);
+            }
+        }
+
+        function atualizarResumoDesejos(desejos) {
+            document.getElementById('totalDesejos').innerHTML = `${desejos.length} <span class="text-sm font-normal text-zinc-400">alvos</span>`;
+            const totalAlvo = desejos.reduce((acc, curr) => acc + Number(curr.target_value || 0), 0);
+            document.getElementById('valorDesejos').textContent = `R$ ${totalAlvo.toFixed(2)}`;
+        }
+
+        function filtrarDesejos() {
+            const termo = (document.getElementById('inputBuscaDesejos').value || '').toLowerCase();
+            const filtradas = listaDesejosGlobal.filter(d =>
+                (d.team_name && d.team_name.toLowerCase().includes(termo)) ||
+                (d.season && String(d.season).toLowerCase().includes(termo)) ||
+                (d.supplier && d.supplier.toLowerCase().includes(termo))
+            );
+            const ordenadas = ordenarListaPorAno(filtradas, ordemAnoDesejos);
+            renderizarListaDesejos(ordenadas);
+            document.getElementById('contadorDesejos').textContent = `Exibindo ${ordenadas.length} itens`;
+        }
+
+        function renderizarListaDesejos(desejos) {
+            listaDesejosExibida = desejos;
+            const grid = document.getElementById('gridDesejos');
+
+            if (desejos.length === 0) {
+                grid.innerHTML = `<div class="text-center py-10 text-zinc-400 text-sm bg-[#163022]/40 rounded-3xl border border-dashed border-[#2d5743]">Nenhuma camisa na lista de desejos ainda.</div>`;
+                return;
+            }
+
+            grid.innerHTML = desejos.map((d, idx) => {
+                const info = separarDadosDesejo(d);
+                const temCostas = Boolean(info.costasUrl);
+                return `
+                    <div onclick="abrirDetalhesDesejoPorIndice(${idx})" role="button" tabindex="0" class="bg-[#163022] border border-[#2d5743] rounded-3xl p-4 flex items-center space-x-4 shadow-md hover:border-[#C8E84B] transition cursor-pointer">
+                        <img src="${info.frenteUrl}" class="w-20 h-20 object-cover rounded-2xl bg-zinc-800 border border-[#2d5743] shrink-0" alt="Desejo">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase text-[#C8E84B] bg-[#254837] px-2 py-0.5 rounded-md truncate">Desejo • ${d.kit_type || 'Titular'} • ${d.season}${temCostas ? ' • 2 Fotos' : ''}</span>
+                                <span class="text-xs font-bold text-[#C8E84B] shrink-0">Alvo R$ ${Number(d.target_value || 0).toFixed(2)}</span>
+                            </div>
+                            <h4 class="font-extrabold text-white text-base truncate mt-1">${d.team_name}</h4>
+                            <p class="text-xs text-zinc-400 truncate mt-0.5">${info.observacoes || d.supplier || 'Toque para ver detalhes'}</p>
+                        </div>
+                        <span class="text-zinc-400 text-base shrink-0">›</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function abrirDetalhesDesejoPorIndice(idx) {
+            const desejo = listaDesejosExibida[idx];
+            if (!desejo) return;
+
+            camisaSelecionada = null;
+            desejoSelecionado = desejo;
+            const info = separarDadosDesejo(desejo);
+            fotoFrenteAtual = info.frenteUrl;
+            fotoCostasAtual = info.costasUrl;
+
+            document.getElementById('detImagem').src = fotoFrenteAtual;
+            document.getElementById('detBadge').textContent = `Desejo • ${desejo.kit_type || 'Titular'} • ${desejo.season}`;
+            document.getElementById('detValor').textContent = `Alvo R$ ${Number(desejo.target_value || 0).toFixed(2)}`;
+            document.getElementById('detClube').textContent = desejo.team_name || '';
+            document.getElementById('detHistoria').textContent = info.observacoes || 'Camisa marcada na lista de desejos.';
+            document.getElementById('detFornecedora').textContent = desejo.supplier || 'Não informada';
+            document.getElementById('detTamanho').textContent = desejo.size || 'Não informado';
+
+            document.getElementById('barraLadosModal').classList.remove('hidden');
+            atualizarBotoesLado();
+            document.getElementById('btnEditarCamisa').classList.add('hidden');
+            document.getElementById('btnMoverParaColecao').classList.remove('hidden');
+            document.getElementById('btnExcluirCamisa').onclick = () => excluirDesejo(desejo.id);
+
+            document.getElementById('modoVisualizacao').classList.remove('hidden');
+            document.getElementById('modoEdicao').classList.add('hidden');
+            document.getElementById('modalDetalhes').style.display = 'flex';
+        }
+
+        async function excluirDesejo(id) {
+            if (!supabaseClient) return;
+            if (!confirm("Deseja remover este item da lista de Desejos?")) return;
+
+            const { error } = await supabaseClient.from('wishlist').delete().eq('id', id);
+            if (error) {
+                alert("Erro ao excluir desejo: " + error.message);
+                return;
+            }
+
+            fecharDetalhes();
+            carregarDesejos();
+        }
+
+        async function moverDesejoParaColecao() {
+            if (!supabaseClient || !desejoSelecionado || !sessaoAuth || !sessaoAuth.user) return;
+            if (!confirm(`Mover "${desejoSelecionado.team_name} (${desejoSelecionado.season})" para a sua Coleção Real?`)) return;
+
+            const btn = document.getElementById('btnMoverParaColecao');
+            btn.disabled = true;
+            btn.textContent = "Movendo...";
+
+            try {
+                const info = separarDadosDesejo(desejoSelecionado);
+                const subtitleFinal = info.costasUrl
+                    ? `${info.observacoes || 'Conquistado da lista de desejos'}||COSTAS:${info.costasUrl}`
+                    : (info.observacoes || 'Conquistado da lista de desejos');
+
+                const novaPeca = {
+                    user_id: sessaoAuth.user.id,
+                    team_name: desejoSelecionado.team_name,
+                    season: desejoSelecionado.season,
+                    kit_type: desejoSelecionado.kit_type || 'Titular',
+                    supplier: desejoSelecionado.supplier || '',
+                    size: desejoSelecionado.size || 'G',
+                    market_value: Number(desejoSelecionado.target_value || 0),
+                    subtitle: subtitleFinal,
+                    image_url: info.frenteUrl || DEFAULT_JERSEY_IMG
+                };
+
+                const { error: insertError } = await supabaseClient.from('jerseys').insert([novaPeca]);
+                if (insertError) throw new Error(insertError.message);
+
+                const { error: deleteError } = await supabaseClient.from('wishlist').delete().eq('id', desejoSelecionado.id);
+                if (deleteError) throw new Error(deleteError.message);
+
+                alert("Camisa movida para a Coleção Real!");
+                fecharDetalhes();
+                await carregarDesejos();
+            } catch (err) {
+                alert("Erro ao mover para a coleção: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "✓ Consegui! Mover para a Coleção Real";
+            }
+        }
+
+        // --- FUNÇÕES DO MODAL DE CAMISAS DA COLEÇÃO ---
+        function atualizarBotoesLado() {
+            const btnFrente = document.getElementById('btnLadoFrente');
+            const btnCostas = document.getElementById('btnLadoCostas');
+            const ativo = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#C8E84B] text-[#1B3B2B]";
+            const disponivel = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#254837] text-zinc-200 hover:bg-[#2d5743] cursor-pointer";
+            const indisponivel = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#0f1712] text-zinc-600 cursor-not-allowed";
+
+            const mostrandoCostas = document.getElementById('detImagem').src === fotoCostasAtual && Boolean(fotoCostasAtual);
+            btnFrente.className = mostrandoCostas ? disponivel : ativo;
+
+            if (fotoCostasAtual) {
+                btnCostas.disabled = false;
+                btnCostas.className = mostrandoCostas ? ativo : disponivel;
+            } else {
+                btnCostas.disabled = true;
+                btnCostas.className = indisponivel;
+            }
+        }
+
+        function abrirDetalhesPorIndice(idx) {
+            const camisa = listaExibidaAtual[idx];
+            if (!camisa) return;
+
+            desejoSelecionado = null;
+            camisaSelecionada = camisa;
+            const info = separarDadosCamisa(camisa);
+            fotoFrenteAtual = info.frenteUrl;
+            fotoCostasAtual = info.costasUrl;
+
+            document.getElementById('detImagem').src = fotoFrenteAtual;
+            document.getElementById('detBadge').textContent = `${camisa.kit_type || 'Titular'} • ${camisa.season}`;
+            document.getElementById('detValor').textContent = `R$ ${Number(camisa.market_value || 0).toFixed(2)}`;
+            document.getElementById('detClube').textContent = camisa.team_name || '';
+            document.getElementById('detHistoria').textContent = info.historia || 'Sem observações ou história registrada.';
+            document.getElementById('detFornecedora').textContent = camisa.supplier || 'Não informada';
+            document.getElementById('detTamanho').textContent = camisa.size || 'Não informado';
+
+            document.getElementById('barraLadosModal').classList.remove('hidden');
+            document.getElementById('btnEditarCamisa').classList.remove('hidden');
+            document.getElementById('btnMoverParaColecao').classList.add('hidden');
+            atualizarBotoesLado();
+            document.getElementById('btnExcluirCamisa').onclick = () => excluirCamisa(camisa.id);
+
+            document.getElementById('modoVisualizacao').classList.remove('hidden');
+            document.getElementById('modoEdicao').classList.add('hidden');
+            document.getElementById('modalDetalhes').style.display = 'flex';
+        }
+
+        function abrirModoEdicao() {
+            if (!camisaSelecionada) return;
+            const info = separarDadosCamisa(camisaSelecionada);
+
+            document.getElementById('edit_team_name').value = camisaSelecionada.team_name || '';
+            document.getElementById('edit_season').value = camisaSelecionada.season || '';
+            document.getElementById('edit_kit_type').value = camisaSelecionada.kit_type || 'Titular';
+            document.getElementById('edit_supplier').value = camisaSelecionada.supplier || '';
+            document.getElementById('edit_size').value = camisaSelecionada.size || 'G';
+            document.getElementById('edit_market_value').value = Number(camisaSelecionada.market_value || 0);
+            document.getElementById('edit_subtitle').value = info.historia || '';
+            document.getElementById('editFileCostas').value = '';
+            document.getElementById('statusEditCostas').textContent = fotoCostasAtual
+                ? "Esta camisa já tem foto das costas. Envie outra apenas se quiser substituir."
+                : "Nenhuma foto das costas cadastrada ainda.";
+
+            document.getElementById('modoVisualizacao').classList.add('hidden');
+            document.getElementById('modoEdicao').classList.remove('hidden');
+        }
+
+        function cancelarEdicao() {
+            document.getElementById('modoEdicao').classList.add('hidden');
+            document.getElementById('modoVisualizacao').classList.remove('hidden');
+        }
+
+        function previewEdicaoCostas(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('detImagem').src = e.target.result;
+                document.getElementById('statusEditCostas').textContent = `Nova foto selecionada: ${file.name}`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function salvarEdicaoCamisa(event) {
+            event.preventDefault();
+            if (!supabaseClient || !camisaSelecionada) return;
+
+            const btnSalvar = document.getElementById('btnSalvarEdicao');
+            btnSalvar.disabled = true;
+            btnSalvar.textContent = "Salvando...";
+
+            try {
+                let costasUrlFinal = fotoCostasAtual;
+                const novoArquivoCostas = document.getElementById('editFileCostas').files[0];
+                if (novoArquivoCostas) {
+                    costasUrlFinal = await enviarArquivoStorage(novoArquivoCostas, 'costas');
+                }
+
+                const historiaEditada = document.getElementById('edit_subtitle').value.trim();
+                const subtitleFinal = costasUrlFinal
+                    ? `${historiaEditada}||COSTAS:${costasUrlFinal}`
+                    : historiaEditada;
+
+                const atualizacao = {
+                    team_name: document.getElementById('edit_team_name').value.trim(),
+                    season: document.getElementById('edit_season').value.trim(),
+                    kit_type: document.getElementById('edit_kit_type').value,
+                    supplier: document.getElementById('edit_supplier').value.trim(),
+                    size: document.getElementById('edit_size').value,
+                    market_value: parseFloat(document.getElementById('edit_market_value').value) || 0,
+                    subtitle: subtitleFinal
+                };
+
+                const { data, error } = await supabaseClient
+                    .from('jerseys')
+                    .update(atualizacao)
+                    .eq('id', camisaSelecionada.id)
+                    .select()
+                    .single();
+
+                if (error) throw new Error(error.message);
+
+                camisaSelecionada = data || { ...camisaSelecionada, ...atualizacao };
+                fotoCostasAtual = costasUrlFinal;
+
+                document.getElementById('detImagem').src = fotoFrenteAtual;
+                document.getElementById('detBadge').textContent = `${camisaSelecionada.kit_type || 'Titular'} • ${camisaSelecionada.season}`;
+                document.getElementById('detValor').textContent = `R$ ${Number(camisaSelecionada.market_value || 0).toFixed(2)}`;
+                document.getElementById('detClube').textContent = camisaSelecionada.team_name || '';
+                document.getElementById('detHistoria').textContent = historiaEditada || 'Sem observações ou história registrada.';
+                document.getElementById('detFornecedora').textContent = camisaSelecionada.supplier || 'Não informada';
+                document.getElementById('detTamanho').textContent = camisaSelecionada.size || 'Não informado';
+
+                atualizarBotoesLado();
+                cancelarEdicao();
+                await carregarCamisas();
+                alert("Camisa atualizada com sucesso!");
+            } catch (err) {
+                alert("Erro ao atualizar camisa: " + err.message);
+            } finally {
+                btnSalvar.disabled = false;
+                btnSalvar.textContent = "Salvar Alterações";
+            }
+        }
+
+        function trocarLadoModal(lado) {
+            if (lado === 'frente') {
+                document.getElementById('detImagem').src = fotoFrenteAtual;
+                atualizarBotoesLado();
+            } else if (lado === 'costas' && fotoCostasAtual) {
+                document.getElementById('detImagem').src = fotoCostasAtual;
+                atualizarBotoesLado();
+            }
+        }
+
+        function fecharDetalhes() {
+            fecharZoomFoto();
+            document.getElementById('modalDetalhes').style.display = 'none';
+            camisaSelecionada = null;
+            desejoSelecionado = null;
+        }
+
+        function fecharModalSeFundo(event) {
+            if (event.target.id === 'modalDetalhes') {
+                fecharDetalhes();
+            }
+        }
+
+        async function excluirCamisa(id) {
+            if (!supabaseClient) return;
+            if (!confirm("Deseja realmente remover esta camisa do ACERVO?")) return;
+
+            const { error } = await supabaseClient.from('jerseys').delete().eq('id', id);
+            if (error) {
+                alert("Erro ao excluir camisa: " + error.message);
+                return;
+            }
+
+            fecharDetalhes();
+            carregarCamisas();
+        }
+
+        function atualizarResumo(camisas) {
+            document.getElementById('totalPecas').innerHTML = `${camisas.length} <span class="text-sm font-normal text-zinc-400">peças</span>`;
+            const totalValor = camisas.reduce((acc, curr) => acc + Number(curr.market_value || 0), 0);
+            document.getElementById('valorTotal').textContent = `R$ ${totalValor.toFixed(2)}`;
+        }
+
+        function filtrarCamisas() {
+            const termo = (document.getElementById('inputBusca').value || '').toLowerCase();
+            const filtradas = listaCamisasGlobal.filter(c =>
+                (c.team_name && c.team_name.toLowerCase().includes(termo)) ||
+                (c.season && String(c.season).toLowerCase().includes(termo)) ||
+                (c.supplier && c.supplier.toLowerCase().includes(termo))
+            );
+            const ordenadas = ordenarListaPorAno(filtradas, ordemAnoCamisas);
+            renderizarLista(ordenadas);
+            document.getElementById('contadorFiltro').textContent = `Exibindo ${ordenadas.length} itens`;
+        }
+
+        function processarFotoCostas(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('previewCostas').innerHTML = `
+                    <img src="${e.target.result}" class="w-20 h-20 object-cover rounded-2xl mx-auto border border-[#C8E84B]">
+                    <span class="text-[11px] font-bold text-[#C8E84B]">Costas carregada!</span>
+                `;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function identificarCamisaComIA(base64Original, aiKey) {
+            const imagemCompacta = await redimensionarImagem(base64Original, 800, 0.8);
+            const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${aiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: 'qwen/qwen3.8-27b',
+                    response_format: { type: 'json_object' },
+                    messages: [
+                        {
+                            role: 'user',
+                            content: [
+                                {
+                                    type: 'text',
+                                    text: 'Você é um especialista em colecionismo de camisas de futebol. Analise esta foto e identifique a camisa. Responda APENAS com um objeto JSON puro contendo exatamente estas chaves: {"team_name": "Nome do clube ou seleção", "season": "Ano ou temporada estimada (ex: 1993, 2017)", "kit_type": "Titular, Reserva, Terceira ou Especial", "supplier": "Fornecedora esportiva (ex: Penalty, Adidas, Reebok, Under Armour, New Balance)", "subtitle": "Breve descrição citando patrocinador ou detalhes"}.'
+                                },
+                                {
+                                    type: 'image_url',
+                                    image_url: { url: imagemCompacta }
+                                }
+                            ]
+                        }
+                    ],
+                    temperature: 0.2,
+                    max_tokens: 500
+                })
+            });
+
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message || 'Erro na API');
+
+            let conteudo = data.choices[0].message.content || '';
+            conteudo = conteudo.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/```json/g, '').replace(/```/g, '').trim();
+            const matchJson = conteudo.match(/\{[\s\S]*\}/);
+            return JSON.parse(matchJson ? matchJson[0] : conteudo);
+        }
+
+        async function processarFotoFrente(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const base64Original = e.target.result;
+                document.getElementById('previewFrente').innerHTML = `
+                    <img src="${base64Original}" class="w-20 h-20 object-cover rounded-2xl mx-auto border border-[#C8E84B]">
+                    <span class="text-[11px] font-bold text-[#C8E84B]">Foto carregada!</span>
+                `;
+
+                const aiKey = (localStorage.getItem('acervo_ai_key') || '').replace(/[^\x20-\x7E]/g, '').trim();
+                const statusEl = document.getElementById('statusIA');
+                statusEl.classList.remove('hidden');
+
+                if (!aiKey) {
+                    statusEl.textContent = "Chave da IA (gsk_...) não configurada. Preencha os campos manualmente.";
+                    return;
+                }
+
+                statusEl.textContent = "Analisando escudo, patrocinador e fornecedora com IA...";
+
+                try {
+                    const resultado = await identificarCamisaComIA(base64Original, aiKey);
+
+                    document.getElementById('team_name').value = resultado.team_name || '';
+                    document.getElementById('season').value = resultado.season || '';
+                    document.getElementById('supplier').value = resultado.supplier || '';
+                    document.getElementById('subtitle').value = resultado.subtitle || '';
+
+                    const tiposValidos = ['Titular', 'Reserva', 'Terceira', 'Especial'];
+                    if (tiposValidos.includes(resultado.kit_type)) {
+                        document.getElementById('kit_type').value = resultado.kit_type;
+                    }
+
+                    statusEl.textContent = "Reconhecimento concluído! Confira os dados preenchidos abaixo.";
+                } catch (err) {
+                    statusEl.textContent = "Não foi possível analisar automaticamente (" + err.message + "). Preencha manualmente.";
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function enviarArquivoStorage(file, prefixo) {
+            const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const fileName = `${Date.now()}_${prefixo}_${cleanName}`;
+
+            const { error: uploadError } = await supabaseClient.storage
+                .from('Jersey-photos')
+                .upload(fileName, file);
+
+            if (uploadError) throw new Error(uploadError.message);
+
+            const { data: publicUrlData } = supabaseClient.storage
+                .from('Jersey-photos')
+                .getPublicUrl(fileName);
+
+            return publicUrlData.publicUrl;
+        }
+
+        function resetarFormularioCadastro() {
+            document.getElementById('formCamisa').reset();
+            document.getElementById('fileInputFrente').value = '';
+            document.getElementById('fileInputCostas').value = '';
+            document.getElementById('statusIA').classList.add('hidden');
+            document.getElementById('previewFrente').innerHTML = `<span id="labelFotoPrincipal" class="text-xs font-bold text-[#C8E84B]">Foto da Frente *</span><span class="text-[11px] text-zinc-400">Toque para enviar</span>`;
+            document.getElementById('previewCostas').innerHTML = `<span class="text-xs font-bold text-white">Foto das Costas</span><span class="text-[11px] text-zinc-400">Opcional</span>`;
+            selecionarDestinoCadastro('colecao');
+        }
+
+        async function salvarCamisa(event) {
+            event.preventDefault();
+            if (!supabaseClient) {
+                alert("Configure o Supabase na aba Conexão primeiro.");
+                mudarAba('config');
+                return;
+            }
+            if (!sessaoAuth || !sessaoAuth.user) {
+                alert("Faça login antes de salvar.");
+                mudarAba('usuario');
+                return;
+            }
+
+            const btn = document.getElementById('btnSalvarCadastro');
+            btn.disabled = true;
+            btn.textContent = "Salvando...";
+
+            try {
+                let imageUrl = DEFAULT_JERSEY_IMG;
+                let backImageUrl = '';
+
+                const fileFrente = document.getElementById('fileInputFrente').files[0];
+                if (fileFrente) {
+                    imageUrl = await enviarArquivoStorage(fileFrente, destinoCadastroAtual === 'desejo' ? 'desejo_frente' : 'frente');
+                }
+
+                const fileCostas = document.getElementById('fileInputCostas').files[0];
+                if (fileCostas) {
+                    backImageUrl = await enviarArquivoStorage(fileCostas, destinoCadastroAtual === 'desejo' ? 'desejo_costas' : 'costas');
+                }
+
+                const teamName = document.getElementById('team_name').value.trim();
+                const season = document.getElementById('season').value.trim();
+                const kitType = document.getElementById('kit_type').value;
+                const supplier = document.getElementById('supplier').value.trim();
+                const size = document.getElementById('size').value;
+                const valorNumerico = parseFloat(document.getElementById('market_value').value) || 0;
+                const historiaDigitada = document.getElementById('subtitle').value.trim();
+
+                if (destinoCadastroAtual === 'desejo') {
+                    const notesFinal = backImageUrl ? `${historiaDigitada}||COSTAS:${backImageUrl}` : historiaDigitada;
+                    const novoDesejo = {
+                        user_id: sessaoAuth.user.id,
+                        team_name: teamName,
+                        season: season,
+                        kit_type: kitType,
+                        supplier: supplier,
+                        size: size,
+                        target_value: valorNumerico,
+                        notes: notesFinal,
+                        image_url: imageUrl
+                    };
+
+                    const { error } = await supabaseClient.from('wishlist').insert([novoDesejo]);
+                    if (error) throw new Error(error.message);
+
+                    alert("Camisa adicionada à Lista de Desejos!");
+                    resetarFormularioCadastro();
+                    mudarAba('desejos');
+                } else {
+                    const subtitleFinal = backImageUrl ? `${historiaDigitada}||COSTAS:${backImageUrl}` : historiaDigitada;
+                    const novaPeca = {
+                        user_id: sessaoAuth.user.id,
+                        team_name: teamName,
+                        season: season,
+                        kit_type: kitType,
+                        supplier: supplier,
+                        size: size,
+                        market_value: valorNumerico,
+                        subtitle: subtitleFinal,
+                        image_url: imageUrl
+                    };
+
+                    const { error } = await supabaseClient.from('jerseys').insert([novaPeca]);
+                    if (error) throw new Error(error.message);
+
+                    alert("Camisa salva com sucesso no ACERVO!");
+                    resetarFormularioCadastro();
+                    mudarAba('colecao');
+                }
+            } catch (err) {
+                alert("Erro ao salvar: " + err.message);
+            } finally {
+                btn.disabled = false;
+                selecionarDestinoCadastro(destinoCadastroAtual);
+            }
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.warn('Falha ao registrar Service Worker:', err);
+                });
+            });
+        }
+
+        iniciarApp();
+    </script>
+</body>
+</html>
