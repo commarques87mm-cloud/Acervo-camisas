@@ -37,7 +37,7 @@
             <button type="button" id="btnNavUsuario" onclick="mudarAba('usuario')" class="px-2.5 py-2 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-white text-xs font-bold transition">
                 Usuário
             </button>
-            <button type="button" id="btnNavConfig" onclick="mudarAba('config')" class="px-2.5 py-2 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-white text-xs font-bold transition">
+            <button type="button" id="btnNavConfig" onclick="mudarAba('config')" class="hidden px-2.5 py-2 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-white text-xs font-bold transition">
                 Conexão
             </button>
         </div>
@@ -362,11 +362,11 @@
             </div>
         </div>
 
-        <!-- ABA CONFIGURAÇÃO -->
+        <!-- ABA CONFIGURAÇÃO (APENAS ADMIN) -->
         <div id="abaConfig" class="space-y-5 hidden">
             <div class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-4">
-                <h3 class="font-bold text-white text-base">Conexão Supabase & IA</h3>
-                <p class="text-xs text-zinc-300">Cole apenas os links e chaves puros.</p>
+                <h3 class="font-bold text-white text-base">Conexão Supabase</h3>
+                <p class="text-xs text-zinc-300">A IA de reconhecimento roda pela Edge Function do Supabase para todos os usuários.</p>
 
                 <div class="space-y-3">
                     <div>
@@ -376,10 +376,6 @@
                     <div>
                         <label class="block text-xs text-zinc-300 mb-1">Supabase Publishable Key</label>
                         <input type="password" id="cfgSupabaseKey" placeholder="sb_publishable_..." class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-zinc-300 mb-1">Chave API da IA (Groq - começa com gsk_)</label>
-                        <input type="password" id="cfgAiKey" placeholder="gsk_..." class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
                     </div>
                     <button type="button" onclick="salvarCredenciais()" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3.5 rounded-2xl transition text-sm">
                         Salvar e Conectar
@@ -560,6 +556,7 @@
     <script>
         const DEFAULT_SB_URL = 'https://hdwalxoaalbgyebfwenb.supabase.co';
         const DEFAULT_SB_KEY = 'sb_publishable_sza7rhVtjIenFp1In2OLIA_sAI7UImM';
+        const EMAIL_ADMIN = 'com.marques@hotmail.com'; // 
         const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200';
         const DEFAULT_JERSEY_IMG = 'https://images.unsplash.com/photo-1518063319789-7217e6a22700?w=500';
 
@@ -590,6 +587,17 @@
         let arrastoInicioY = 0;
         let moveuNoArrasto = false;
 
+        function ehUsuarioAdmin() {
+            const emailAtual = (sessaoAuth?.user?.email || '').trim().toLowerCase();
+            return Boolean(emailAtual && emailAtual === EMAIL_ADMIN.trim().toLowerCase());
+        }
+
+        function atualizarVisibilidadeAbaConfig() {
+            const btnConfig = document.getElementById('btnNavConfig');
+            if (!btnConfig) return;
+            btnConfig.classList.toggle('hidden', !ehUsuarioAdmin());
+        }
+
         function atualizarDestaqueMenu(abaAtiva) {
             const mapaBotoes = {
                 colecao: document.getElementById('btnNavColecao'),
@@ -605,6 +613,8 @@
                 if (!btn) return;
                 btn.className = chave === abaAtiva ? clsAtivo : clsInativo;
             });
+
+            atualizarVisibilidadeAbaConfig();
         }
 
         function extrairAnoNumerico(season) {
@@ -820,6 +830,10 @@
         }
 
         function mudarAba(aba) {
+            if (aba === 'config' && !ehUsuarioAdmin()) {
+                aba = (sessaoAuth && sessaoAuth.user) ? 'colecao' : 'usuario';
+            }
+
             if ((aba === 'colecao' || aba === 'desejos' || aba === 'nova') && (!sessaoAuth || !sessaoAuth.user)) {
                 aba = 'usuario';
                 mostrarAviso("Faça login ou crie sua conta para acessar sua coleção e lista de desejos.");
@@ -941,6 +955,7 @@
                 headerLabel.textContent = 'Entrar / Cadastrar';
             }
 
+            atualizarVisibilidadeAbaConfig();
             sincronizarEstadoAbaUsuario();
             atualizarVisibilidadeFab(abaAtivaAtual);
         }
@@ -1199,17 +1214,16 @@
         }
 
         async function iniciarApp() {
+            atualizarVisibilidadeAbaConfig();
             atualizarDestaqueMenu(abaAtivaAtual);
             atualizarLabelBotaoOrdem('btnOrdenarCamisas', ordemAnoCamisas);
             atualizarLabelBotaoOrdem('btnOrdenarDesejos', ordemAnoDesejos);
 
             const url = (localStorage.getItem('acervo_sb_url') || '').trim() || DEFAULT_SB_URL;
             const key = (localStorage.getItem('acervo_sb_key') || '').trim() || DEFAULT_SB_KEY;
-            const aiKey = (localStorage.getItem('acervo_ai_key') || '').trim();
 
             document.getElementById('cfgSupabaseUrl').value = url;
             document.getElementById('cfgSupabaseKey').value = key;
-            document.getElementById('cfgAiKey').value = aiKey;
 
             if (!window.supabase || typeof window.supabase.createClient !== 'function') {
                 mostrarAviso("A biblioteca do Supabase não carregou. Verifique a conexão com a internet e recarregue.");
@@ -1238,11 +1252,9 @@
         function salvarCredenciais() {
             const url = document.getElementById('cfgSupabaseUrl').value.trim() || DEFAULT_SB_URL;
             const key = document.getElementById('cfgSupabaseKey').value.trim() || DEFAULT_SB_KEY;
-            const aiKey = document.getElementById('cfgAiKey').value.trim().replace(/[^\x20-\x7E]/g, '');
 
             localStorage.setItem('acervo_sb_url', url);
             localStorage.setItem('acervo_sb_key', key);
-            localStorage.setItem('acervo_ai_key', aiKey);
 
             alert("Credenciais salvas!");
             iniciarApp();
@@ -1711,44 +1723,33 @@
             reader.readAsDataURL(file);
         }
 
-        async function identificarCamisaComIA(base64Original, aiKey) {
+        async function identificarCamisaComIA(base64Original) {
+            if (!sessaoAuth || !sessaoAuth.access_token) {
+                throw new Error('Faça login para usar a identificação por IA.');
+            }
+
+            const sbUrl = (localStorage.getItem('acervo_sb_url') || '').trim() || DEFAULT_SB_URL;
+            const sbKey = (localStorage.getItem('acervo_sb_key') || '').trim() || DEFAULT_SB_KEY;
             const imagemCompacta = await redimensionarImagem(base64Original, 800, 0.8);
-            const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+
+            const response = await fetch(`${sbUrl}/functions/v1/identificar-camisa`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${aiKey}`,
+                    'Authorization': `Bearer ${sessaoAuth.access_token}`,
+                    'apikey': sbKey,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    model: 'qwen/qwen3.8-27b',
-                    response_format: { type: 'json_object' },
-                    messages: [
-                        {
-                            role: 'user',
-                            content: [
-                                {
-                                    type: 'text',
-                                    text: 'Você é um especialista em colecionismo de camisas de futebol. Analise esta foto e identifique a camisa. Responda APENAS com um objeto JSON puro contendo exatamente estas chaves: {"team_name": "Nome do clube ou seleção", "season": "Ano ou temporada estimada (ex: 1993, 2017)", "kit_type": "Titular, Reserva, Terceira ou Especial", "supplier": "Fornecedora esportiva (ex: Penalty, Adidas, Reebok, Under Armour, New Balance)", "subtitle": "Breve descrição citando patrocinador ou detalhes"}.'
-                                },
-                                {
-                                    type: 'image_url',
-                                    image_url: { url: imagemCompacta }
-                                }
-                            ]
-                        }
-                    ],
-                    temperature: 0.2,
-                    max_tokens: 500
+                    imageUrl: imagemCompacta
                 })
             });
 
             const data = await response.json();
-            if (data.error) throw new Error(data.error.message || 'Erro na API');
+            if (!response.ok || data.error) {
+                throw new Error(data.error || 'Erro ao identificar camisa pela IA.');
+            }
 
-            let conteudo = data.choices[0].message.content || '';
-            conteudo = conteudo.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/```json/g, '').replace(/```/g, '').trim();
-            const matchJson = conteudo.match(/\{[\s\S]*\}/);
-            return JSON.parse(matchJson ? matchJson[0] : conteudo);
+            return data;
         }
 
         async function processarFotoFrente(event) {
@@ -1763,19 +1764,12 @@
                     <span class="text-[11px] font-bold text-[#C8E84B]">Foto carregada!</span>
                 `;
 
-                const aiKey = (localStorage.getItem('acervo_ai_key') || '').replace(/[^\x20-\x7E]/g, '').trim();
                 const statusEl = document.getElementById('statusIA');
                 statusEl.classList.remove('hidden');
-
-                if (!aiKey) {
-                    statusEl.textContent = "Chave da IA (gsk_...) não configurada. Preencha os campos manualmente.";
-                    return;
-                }
-
                 statusEl.textContent = "Analisando escudo, patrocinador e fornecedora com IA...";
 
                 try {
-                    const resultado = await identificarCamisaComIA(base64Original, aiKey);
+                    const resultado = await identificarCamisaComIA(base64Original);
 
                     document.getElementById('team_name').value = resultado.team_name || '';
                     document.getElementById('season').value = resultado.season || '';
