@@ -64,9 +64,14 @@
                 <input type="text" id="inputBusca" oninput="filtrarCamisas()" placeholder="Buscar por clube, ano ou fornecedora..." class="w-full bg-[#0f1712] border border-[#2d5743] rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-[#C8E84B]">
             </div>
 
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
                 <h3 class="font-bold text-sm text-zinc-200 uppercase">Suas Camisas</h3>
-                <span id="contadorFiltro" class="text-xs text-zinc-400">Exibindo 0 itens</span>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="contadorFiltro" class="text-xs text-zinc-400">Exibindo 0 itens</span>
+                    <button type="button" id="btnOrdenarCamisas" onclick="alternarOrdemCamisas()" class="px-2.5 py-1.5 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-[#C8E84B] border border-[#2d5743] text-xs font-bold transition">
+                        Ano: Crescente ↑
+                    </button>
+                </div>
             </div>
 
             <div id="gridCamisas" class="space-y-3">
@@ -91,10 +96,13 @@
                 <input type="text" id="inputBuscaDesejos" oninput="filtrarDesejos()" placeholder="Buscar desejo por clube, ano ou fornecedora..." class="w-full bg-[#0f1712] border border-[#2d5743] rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-400 focus:outline-none focus:border-[#C8E84B]">
             </div>
 
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
                 <h3 class="font-bold text-sm text-zinc-200 uppercase">Camisas na Mira</h3>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                     <span id="contadorDesejos" class="text-xs text-zinc-400">Exibindo 0 itens</span>
+                    <button type="button" id="btnOrdenarDesejos" onclick="alternarOrdemDesejos()" class="px-2.5 py-1.5 rounded-xl bg-[#254837] hover:bg-[#2d5743] text-zinc-200 border border-[#2d5743] text-xs font-bold transition">
+                        Ano: Crescente ↑
+                    </button>
                     <button type="button" onclick="abrirNovoCadastroParaDesejo()" class="px-3 py-1.5 rounded-xl bg-[#C8E84B] hover:bg-white text-[#1B3B2B] text-xs font-extrabold">
                         + Novo Desejo
                     </button>
@@ -209,7 +217,7 @@
             </form>
         </div>
 
-        <!-- ABA USUÁRIO -->
+        <!-- ABA USUÁRIO (AUTENTICAÇÃO REAL + PERFIL) -->
         <div id="abaUsuario" class="space-y-5 hidden">
 
             <!-- ESTADO 1: CONTA CONECTADA -> PERFIL DETALHADO -->
@@ -218,10 +226,10 @@
                     <div class="flex items-center justify-between border-b border-[#2d5743] pb-3">
                         <div>
                             <h3 class="font-bold text-white text-base">Perfil do Usuário</h3>
-                            <p class="text-xs text-zinc-300">Conta conectada na base do ACERVO.</p>
+                            <p class="text-xs text-zinc-300">Sessão autenticada e isolada no Supabase.</p>
                         </div>
                         <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-700/50">
-                            Conectado
+                            Autenticado
                         </span>
                     </div>
 
@@ -242,8 +250,8 @@
                                 <span id="detPerfilEmailInfo" class="font-bold text-white mt-1 block break-all"></span>
                             </div>
                             <div class="bg-[#0f1712]/60 border border-[#2d5743]/70 rounded-2xl p-3.5">
-                                <span class="text-zinc-400 block">Sincronização</span>
-                                <span class="font-bold text-emerald-300 mt-1 block">Supabase (profiles)</span>
+                                <span class="text-zinc-400 block">Privacidade</span>
+                                <span class="font-bold text-emerald-300 mt-1 block">RLS Ativo (Conta Privada)</span>
                             </div>
                         </div>
 
@@ -257,7 +265,7 @@
                         </div>
                     </div>
 
-                    <!-- FORMULÁRIO EDITAR PERFIL (FOTO, NOME E E-MAIL) -->
+                    <!-- FORMULÁRIO EDITAR PERFIL (FOTO E NOME) -->
                     <form id="formEditarPerfil" onsubmit="salvarEdicaoPerfil(event)" class="hidden space-y-4 border-t border-[#2d5743] pt-4">
                         <div class="flex items-center justify-between">
                             <h4 class="font-bold text-sm text-[#C8E84B]">Editar Perfil</h4>
@@ -280,11 +288,6 @@
                             <input type="text" id="edit_user_name" required class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
                         </div>
 
-                        <div>
-                            <label class="block text-xs text-zinc-300 mb-1">E-mail *</label>
-                            <input type="email" id="edit_user_email" required class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
-                        </div>
-
                         <button type="submit" id="btnSalvarEdicaoPerfil" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3.5 rounded-2xl transition text-sm">
                             Salvar Alterações do Perfil
                         </button>
@@ -292,29 +295,36 @@
                 </div>
             </div>
 
-            <!-- ESTADO 2: SEM CONTA CONECTADA -> LOGIN E CADASTRO -->
+            <!-- ESTADO 2: SEM CONTA CONECTADA -> LOGIN E CADASTRO REAL -->
             <div id="perfilDesconectadoBox" class="space-y-5">
-                <div class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-3">
+                <form id="formLoginReal" onsubmit="entrarComEmailSenha(event)" class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-3.5">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="font-bold text-white text-base">Entrar com E-mail</h3>
-                            <p class="text-xs text-zinc-300">Acesse um perfil já cadastrado na base do Supabase.</p>
+                            <h3 class="font-bold text-white text-base">Entrar na Conta</h3>
+                            <p class="text-xs text-zinc-300">Acesse seu acervo privado com e-mail e senha.</p>
                         </div>
-                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#254837] text-[#C8E84B]">Sem sessão</span>
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#254837] text-[#C8E84B]">Login</span>
                     </div>
 
-                    <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
-                        <input type="email" id="login_email" placeholder="seu@email.com" class="flex-1 bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
-                        <button type="button" onclick="entrarComEmail()" id="btnEntrarEmail" class="bg-[#254837] hover:bg-[#2d5743] text-[#C8E84B] font-extrabold px-5 py-2.5 rounded-xl transition text-xs shrink-0">
-                            Entrar
-                        </button>
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">E-mail *</label>
+                        <input type="email" id="login_email" required placeholder="seu@email.com" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
                     </div>
-                </div>
+
+                    <div>
+                        <label class="block text-xs text-zinc-300 mb-1">Senha *</label>
+                        <input type="password" id="login_password" required placeholder="Sua senha" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                    </div>
+
+                    <button type="submit" id="btnEntrarEmail" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3 rounded-2xl transition text-sm">
+                        Entrar
+                    </button>
+                </form>
 
                 <div class="bg-[#163022] border border-[#2d5743] rounded-3xl p-5 shadow-xl space-y-4">
                     <div class="border-b border-[#2d5743] pb-3">
-                        <h3 class="font-bold text-white text-base">Cadastrar Novo Usuário</h3>
-                        <p class="text-xs text-zinc-300">Salva nome, e-mail e foto na tabela <strong>profiles</strong> do Supabase.</p>
+                        <h3 class="font-bold text-white text-base">Criar Nova Conta</h3>
+                        <p class="text-xs text-zinc-300">Cria sua conta autenticada e seu perfil com foto no Supabase.</p>
                     </div>
 
                     <form id="formUsuario" onsubmit="salvarUsuario(event)" class="space-y-4">
@@ -325,7 +335,7 @@
                             <div class="flex-1 space-y-1.5">
                                 <label class="block text-xs font-bold text-white">Foto do Usuário</label>
                                 <input type="file" id="userPhotoInput" accept="image/*" onchange="processarFotoUsuario(event)" class="block w-full text-[11px] text-zinc-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#254837] file:text-[#C8E84B] hover:file:bg-[#2d5743]">
-                                <p class="text-[11px] text-zinc-400">Enviada ao Storage se conectada ao Supabase.</p>
+                                <p class="text-[11px] text-zinc-400">Enviada ao Storage ao criar a conta.</p>
                             </div>
                         </div>
 
@@ -335,8 +345,13 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs text-zinc-300 mb-1">E-mail (Login) *</label>
+                            <label class="block text-xs text-zinc-300 mb-1">E-mail *</label>
                             <input type="email" id="user_email" required placeholder="Ex: maicon@email.com" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-zinc-300 mb-1">Senha (mínimo 6 caracteres) *</label>
+                            <input type="password" id="user_password" required minlength="6" placeholder="Crie uma senha" class="w-full bg-[#0f1712] border border-[#2d5743] rounded-xl px-3 py-2.5 text-sm text-white">
                         </div>
 
                         <button type="submit" id="btnSalvarUsuario" class="w-full bg-[#C8E84B] hover:bg-white text-[#1B3B2B] font-extrabold py-3.5 rounded-2xl transition text-sm">
@@ -553,12 +568,15 @@
         let listaExibidaAtual = [];
         let listaDesejosGlobal = [];
         let listaDesejosExibida = [];
+        let ordemAnoCamisas = 'asc'; // 'asc' (crescente) | 'desc' (decrescente)
+        let ordemAnoDesejos = 'asc'; // 'asc' (crescente) | 'desc' (decrescente)
         let camisaSelecionada = null;
         let desejoSelecionado = null;
         let destinoCadastroAtual = 'colecao'; // 'colecao' | 'desejo'
         let abaAtivaAtual = 'colecao';
         let fotoFrenteAtual = '';
         let fotoCostasAtual = '';
+        let sessaoAuth = null;
         let usuarioLogado = null;
         let fotoUsuarioPreviewUrl = '';
         let fotoEditarPerfilPreviewUrl = '';
@@ -572,17 +590,71 @@
         let arrastoInicioY = 0;
         let moveuNoArrasto = false;
 
+        function extrairAnoNumerico(season) {
+            if (!season) return 0;
+            const match = String(season).match(/\d{2,4}/);
+            if (!match) return 0;
+            let ano = parseInt(match[0], 10);
+            if (match[0].length === 2) {
+                ano += ano >= 50 ? 1900 : 2000;
+            }
+            return ano;
+        }
+
+        function ordenarListaPorAno(lista, direcao) {
+            const fator = direcao === 'desc' ? -1 : 1;
+            return [...lista].sort((a, b) => {
+                const anoA = extrairAnoNumerico(a.season);
+                const anoB = extrairAnoNumerico(b.season);
+                if (anoA !== anoB) {
+                    return (anoA - anoB) * fator;
+                }
+                const dataA = new Date(a.created_at || 0).getTime();
+                const dataB = new Date(b.created_at || 0).getTime();
+                return (dataA - dataB) * fator;
+            });
+        }
+
+        function atualizarLabelBotaoOrdem(idBotao, direcao) {
+            const btn = document.getElementById(idBotao);
+            if (!btn) return;
+            btn.textContent = direcao === 'asc' ? 'Ano: Crescente ↑' : 'Ano: Decrescente ↓';
+        }
+
+        function alternarOrdemCamisas() {
+            ordemAnoCamisas = ordemAnoCamisas === 'asc' ? 'desc' : 'asc';
+            atualizarLabelBotaoOrdem('btnOrdenarCamisas', ordemAnoCamisas);
+            filtrarCamisas();
+        }
+
+        function alternarOrdemDesejos() {
+            ordemAnoDesejos = ordemAnoDesejos === 'asc' ? 'desc' : 'asc';
+            atualizarLabelBotaoOrdem('btnOrdenarDesejos', ordemAnoDesejos);
+            filtrarDesejos();
+        }
+
         function atualizarVisibilidadeFab(aba) {
             const fab = document.getElementById('btnFabNova');
             if (!fab) return;
-            if (aba === 'nova') {
+            if (aba === 'nova' || !sessaoAuth) {
                 fab.classList.add('hidden');
             } else {
                 fab.classList.remove('hidden');
             }
         }
 
+        function exigirAutenticacao(abaAlvo) {
+            if (sessaoAuth && sessaoAuth.user) return true;
+            mostrarAviso("Entre com seu e-mail e senha na aba Usuário para acessar e gerenciar seu acervo.");
+            if (abaAlvo !== 'usuario' && abaAlvo !== 'config') {
+                mudarAba('usuario');
+                return false;
+            }
+            return true;
+        }
+
         function abrirNovoCadastroRapido() {
+            if (!exigirAutenticacao('nova')) return;
             selecionarDestinoCadastro(abaAtivaAtual === 'desejos' ? 'desejo' : 'colecao');
             mudarAba('nova');
         }
@@ -620,6 +692,7 @@
         }
 
         function abrirNovoCadastroParaDesejo() {
+            if (!exigirAutenticacao('nova')) return;
             selecionarDestinoCadastro('desejo');
             mudarAba('nova');
         }
@@ -730,6 +803,11 @@
         }
 
         function mudarAba(aba) {
+            if ((aba === 'colecao' || aba === 'desejos' || aba === 'nova') && (!sessaoAuth || !sessaoAuth.user)) {
+                aba = 'usuario';
+                mostrarAviso("Faça login ou crie sua conta para acessar sua coleção e lista de desejos.");
+            }
+
             abaAtivaAtual = aba;
             document.getElementById('abaColecao').classList.add('hidden');
             document.getElementById('abaDesejos').classList.add('hidden');
@@ -803,15 +881,20 @@
             const conectadoBox = document.getElementById('perfilConectadoBox');
             const desconectadoBox = document.getElementById('perfilDesconectadoBox');
 
-            if (usuarioLogado && (usuarioLogado.full_name || usuarioLogado.email)) {
-                const avatarSrc = usuarioLogado.avatar_url || DEFAULT_AVATAR;
+            if (sessaoAuth && sessaoAuth.user) {
+                const nomeExibicao = (usuarioLogado && usuarioLogado.full_name)
+                    || sessaoAuth.user.user_metadata?.full_name
+                    || sessaoAuth.user.email.split('@')[0];
+                const emailExibicao = (usuarioLogado && usuarioLogado.email) || sessaoAuth.user.email;
+                const avatarSrc = (usuarioLogado && usuarioLogado.avatar_url) || DEFAULT_AVATAR;
+
                 conectadoBox.classList.remove('hidden');
                 desconectadoBox.classList.add('hidden');
 
                 document.getElementById('detPerfilFoto').src = avatarSrc;
-                document.getElementById('detPerfilNome').textContent = usuarioLogado.full_name || 'Usuário';
-                document.getElementById('detPerfilEmail').textContent = usuarioLogado.email || '';
-                document.getElementById('detPerfilEmailInfo').textContent = usuarioLogado.email || '-';
+                document.getElementById('detPerfilNome').textContent = nomeExibicao;
+                document.getElementById('detPerfilEmail').textContent = emailExibicao;
+                document.getElementById('detPerfilEmailInfo').textContent = emailExibicao;
 
                 document.getElementById('fichaPerfilDetalhada').classList.remove('hidden');
                 document.getElementById('formEditarPerfil').classList.add('hidden');
@@ -821,42 +904,84 @@
             }
         }
 
-        function aplicarUsuarioNaTela(usuario) {
-            usuarioLogado = usuario && (usuario.full_name || usuario.email) ? usuario : null;
+        function aplicarUsuarioNaTela(perfil, session) {
+            sessaoAuth = session || null;
+            usuarioLogado = perfil || null;
 
             const headerAvatar = document.getElementById('headerUserAvatar');
             const headerLabel = document.getElementById('headerUserLabel');
 
-            if (usuarioLogado) {
-                headerAvatar.src = usuarioLogado.avatar_url || DEFAULT_AVATAR;
-                headerLabel.textContent = usuarioLogado.full_name || usuarioLogado.email;
+            if (sessaoAuth && sessaoAuth.user) {
+                const nomeCurto = (usuarioLogado && usuarioLogado.full_name)
+                    || sessaoAuth.user.user_metadata?.full_name
+                    || sessaoAuth.user.email;
+                headerAvatar.src = (usuarioLogado && usuarioLogado.avatar_url) || DEFAULT_AVATAR;
+                headerLabel.textContent = nomeCurto;
             } else {
                 headerAvatar.src = DEFAULT_AVATAR;
-                headerLabel.textContent = 'Coleção Oficial';
+                headerLabel.textContent = 'Entrar / Cadastrar';
             }
 
             sincronizarEstadoAbaUsuario();
+            atualizarVisibilidadeFab(abaAtivaAtual);
         }
 
-        function carregarUsuarioSalvo() {
+        async function carregarPerfilDoUsuarioAuth(user) {
+            if (!supabaseClient || !user) return null;
+
             try {
-                const raw = localStorage.getItem('acervo_usuario_perfil');
-                if (!raw) {
-                    aplicarUsuarioNaTela(null);
-                    return;
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .maybeSingle();
+
+                if (!error && data) {
+                    return data;
                 }
-                const usuario = JSON.parse(raw);
-                document.getElementById('login_email').value = usuario.email || '';
-                aplicarUsuarioNaTela(usuario);
+
+                const payloadInicial = {
+                    user_id: user.id,
+                    email: user.email,
+                    full_name: user.user_metadata?.full_name || user.email.split('@')[0],
+                    avatar_url: null
+                };
+
+                const { data: criado } = await supabaseClient
+                    .from('profiles')
+                    .upsert([payloadInicial], { onConflict: 'user_id' })
+                    .select()
+                    .maybeSingle();
+
+                return criado || payloadInicial;
             } catch (e) {
-                aplicarUsuarioNaTela(null);
+                return {
+                    user_id: user.id,
+                    email: user.email,
+                    full_name: user.user_metadata?.full_name || user.email.split('@')[0],
+                    avatar_url: null
+                };
             }
         }
 
-        async function entrarComEmail() {
+        function limparDadosLocaisAoSair() {
+            listaCamisasGlobal = [];
+            listaExibidaAtual = [];
+            listaDesejosGlobal = [];
+            listaDesejosExibida = [];
+            atualizarResumo([]);
+            atualizarResumoDesejos([]);
+            filtrarCamisas();
+            filtrarDesejos();
+        }
+
+        async function entrarComEmailSenha(event) {
+            event.preventDefault();
             const email = document.getElementById('login_email').value.trim().toLowerCase();
-            if (!email) {
-                alert("Digite o e-mail cadastrado.");
+            const password = document.getElementById('login_password').value;
+
+            if (!email || !password) {
+                alert("Digite e-mail e senha.");
                 return;
             }
             if (!supabaseClient) {
@@ -866,25 +991,21 @@
 
             const btn = document.getElementById('btnEntrarEmail');
             btn.disabled = true;
-            btn.textContent = "Buscando...";
+            btn.textContent = "Entrando...";
 
             try {
-                const { data, error } = await supabaseClient
-                    .from('profiles')
-                    .select('*')
-                    .eq('email', email)
-                    .maybeSingle();
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email,
+                    password
+                });
 
                 if (error) throw new Error(error.message);
-                if (!data) {
-                    alert("Nenhuma conta encontrada com esse e-mail. Você pode cadastrar abaixo.");
-                    document.getElementById('user_email').value = email;
-                    return;
-                }
 
-                localStorage.setItem('acervo_usuario_perfil', JSON.stringify(data));
-                aplicarUsuarioNaTela(data);
-                alert(`Bem-vindo de volta, ${data.full_name}!`);
+                const perfil = await carregarPerfilDoUsuarioAuth(data.user);
+                aplicarUsuarioNaTela(perfil, data.session);
+                document.getElementById('login_password').value = '';
+                esconderAviso();
+                mudarAba('colecao');
             } catch (err) {
                 alert("Erro ao entrar: " + err.message);
             } finally {
@@ -903,45 +1024,71 @@
 
             const nome = document.getElementById('user_name').value.trim();
             const email = document.getElementById('user_email').value.trim().toLowerCase();
-            if (!nome || !email) {
-                alert("Preencha nome e e-mail.");
+            const password = document.getElementById('user_password').value;
+
+            if (!nome || !email || password.length < 6) {
+                alert("Preencha nome, e-mail e senha (mínimo 6 caracteres).");
                 return;
             }
 
             const btn = document.getElementById('btnSalvarUsuario');
             btn.disabled = true;
-            btn.textContent = "Salvando...";
+            btn.textContent = "Criando conta...";
 
             try {
-                let avatarUrlFinal = fotoUsuarioPreviewUrl || '';
+                const { data: authData, error: authError } = await supabaseClient.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        data: { full_name: nome }
+                    }
+                });
+
+                if (authError) throw new Error(authError.message);
+
+                const user = authData.user;
+                const session = authData.session;
+
+                if (!user) {
+                    throw new Error("Não foi possível concluir o cadastro.");
+                }
+
+                if (!session) {
+                    alert("Conta criada! Se a confirmação de e-mail estiver ativa no Supabase, confirme no seu e-mail antes de entrar.");
+                    return;
+                }
+
+                let avatarUrlFinal = '';
                 const arquivoFoto = document.getElementById('userPhotoInput').files[0];
                 if (arquivoFoto) {
                     avatarUrlFinal = await enviarArquivoStorage(arquivoFoto, 'avatar');
                 }
 
-                const payload = {
+                const payloadPerfil = {
+                    user_id: user.id,
                     full_name: nome,
                     email: email,
                     avatar_url: avatarUrlFinal || null
                 };
 
-                const { data, error } = await supabaseClient
+                const { data: perfilData, error: perfilError } = await supabaseClient
                     .from('profiles')
-                    .upsert([payload], { onConflict: 'email' })
+                    .upsert([payloadPerfil], { onConflict: 'user_id' })
                     .select()
                     .single();
 
-                if (error) throw new Error(error.message);
+                if (perfilError) throw new Error(perfilError.message);
 
-                const perfilSalvo = data || payload;
-                localStorage.setItem('acervo_usuario_perfil', JSON.stringify(perfilSalvo));
                 fotoUsuarioPreviewUrl = '';
                 document.getElementById('formUsuario').reset();
                 document.getElementById('userPhotoPreview').src = DEFAULT_AVATAR;
-                aplicarUsuarioNaTela(perfilSalvo);
-                alert("Conta salva e conectada com sucesso!");
+
+                aplicarUsuarioNaTela(perfilData || payloadPerfil, session);
+                esconderAviso();
+                alert("Conta criada e conectada com sucesso!");
+                mudarAba('colecao');
             } catch (err) {
-                alert("Erro ao salvar usuário: " + err.message);
+                alert("Erro ao criar conta: " + err.message);
             } finally {
                 btn.disabled = false;
                 btn.textContent = "Criar Conta e Entrar";
@@ -949,12 +1096,14 @@
         }
 
         function abrirEditarPerfil() {
-            if (!usuarioLogado) return;
-            fotoEditarPerfilPreviewUrl = usuarioLogado.avatar_url || '';
+            if (!sessaoAuth || !sessaoAuth.user) return;
+            const nomeAtual = (usuarioLogado && usuarioLogado.full_name)
+                || sessaoAuth.user.user_metadata?.full_name
+                || '';
+            fotoEditarPerfilPreviewUrl = (usuarioLogado && usuarioLogado.avatar_url) || '';
             document.getElementById('editUserPhotoPreview').src = fotoEditarPerfilPreviewUrl || DEFAULT_AVATAR;
             document.getElementById('editUserPhotoInput').value = '';
-            document.getElementById('edit_user_name').value = usuarioLogado.full_name || '';
-            document.getElementById('edit_user_email').value = usuarioLogado.email || '';
+            document.getElementById('edit_user_name').value = nomeAtual;
 
             document.getElementById('fichaPerfilDetalhada').classList.add('hidden');
             document.getElementById('formEditarPerfil').classList.remove('hidden');
@@ -967,12 +1116,11 @@
 
         async function salvarEdicaoPerfil(event) {
             event.preventDefault();
-            if (!supabaseClient || !usuarioLogado) return;
+            if (!supabaseClient || !sessaoAuth || !sessaoAuth.user) return;
 
             const novoNome = document.getElementById('edit_user_name').value.trim();
-            const novoEmail = document.getElementById('edit_user_email').value.trim().toLowerCase();
-            if (!novoNome || !novoEmail) {
-                alert("Preencha nome e e-mail.");
+            if (!novoNome) {
+                alert("Preencha o nome completo.");
                 return;
             }
 
@@ -988,25 +1136,25 @@
                 }
 
                 const payload = {
+                    user_id: sessaoAuth.user.id,
+                    email: sessaoAuth.user.email,
                     full_name: novoNome,
-                    email: novoEmail,
                     avatar_url: avatarUrlFinal || null
                 };
 
-                let query = supabaseClient.from('profiles');
-                let res;
-                if (usuarioLogado.id) {
-                    res = await query.update(payload).eq('id', usuarioLogado.id).select().single();
-                } else {
-                    res = await query.upsert([payload], { onConflict: 'email' }).select().single();
-                }
+                const { data, error } = await supabaseClient
+                    .from('profiles')
+                    .upsert([payload], { onConflict: 'user_id' })
+                    .select()
+                    .single();
 
-                if (res.error) throw new Error(res.error.message);
+                if (error) throw new Error(error.message);
 
-                const perfilAtualizado = res.data || { ...usuarioLogado, ...payload };
-                localStorage.setItem('acervo_usuario_perfil', JSON.stringify(perfilAtualizado));
-                document.getElementById('login_email').value = perfilAtualizado.email || '';
-                aplicarUsuarioNaTela(perfilAtualizado);
+                await supabaseClient.auth.updateUser({
+                    data: { full_name: novoNome }
+                });
+
+                aplicarUsuarioNaTela(data || payload, sessaoAuth);
                 alert("Perfil atualizado com sucesso!");
             } catch (err) {
                 alert("Erro ao editar perfil: " + err.message);
@@ -1016,16 +1164,24 @@
             }
         }
 
-        function sairUsuario() {
-            if (!confirm("Deseja sair desta conta neste navegador?")) return;
-            localStorage.removeItem('acervo_usuario_perfil');
-            fotoUsuarioPreviewUrl = '';
-            fotoEditarPerfilPreviewUrl = '';
-            aplicarUsuarioNaTela(null);
+        async function sairUsuario() {
+            if (!confirm("Deseja sair desta conta?")) return;
+            try {
+                if (supabaseClient) {
+                    await supabaseClient.auth.signOut();
+                }
+            } finally {
+                fotoUsuarioPreviewUrl = '';
+                fotoEditarPerfilPreviewUrl = '';
+                aplicarUsuarioNaTela(null, null);
+                limparDadosLocaisAoSair();
+                mudarAba('usuario');
+            }
         }
 
-        function iniciarApp() {
-            carregarUsuarioSalvo();
+        async function iniciarApp() {
+            atualizarLabelBotaoOrdem('btnOrdenarCamisas', ordemAnoCamisas);
+            atualizarLabelBotaoOrdem('btnOrdenarDesejos', ordemAnoDesejos);
 
             const url = (localStorage.getItem('acervo_sb_url') || '').trim() || DEFAULT_SB_URL;
             const key = (localStorage.getItem('acervo_sb_key') || '').trim() || DEFAULT_SB_KEY;
@@ -1043,7 +1199,17 @@
             try {
                 supabaseClient = window.supabase.createClient(url, key);
                 esconderAviso();
-                carregarCamisas();
+
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session && session.user) {
+                    const perfil = await carregarPerfilDoUsuarioAuth(session.user);
+                    aplicarUsuarioNaTela(perfil, session);
+                    mudarAba('colecao');
+                } else {
+                    aplicarUsuarioNaTela(null, null);
+                    limparDadosLocaisAoSair();
+                    mudarAba('usuario');
+                }
             } catch (e) {
                 mostrarAviso("Erro ao conectar ao Supabase: " + e.message);
             }
@@ -1059,7 +1225,6 @@
             localStorage.setItem('acervo_ai_key', aiKey);
 
             alert("Credenciais salvas!");
-            mudarAba('colecao');
             iniciarApp();
         }
 
@@ -1100,7 +1265,7 @@
         }
 
         async function carregarCamisas() {
-            if (!supabaseClient) return;
+            if (!supabaseClient || !sessaoAuth || !sessaoAuth.user) return;
 
             try {
                 const { data, error } = await supabaseClient
@@ -1116,8 +1281,8 @@
 
                 esconderAviso();
                 listaCamisasGlobal = data || [];
-                renderizarLista(listaCamisasGlobal);
                 atualizarResumo(listaCamisasGlobal);
+                filtrarCamisas();
             } catch (err) {
                 mostrarAviso("Falha inesperada ao carregar camisas: " + err.message);
             }
@@ -1154,7 +1319,7 @@
 
         // --- FUNÇÕES DA ABA DESEJOS (SEPARADA DA COLEÇÃO REAL) ---
         async function carregarDesejos() {
-            if (!supabaseClient) return;
+            if (!supabaseClient || !sessaoAuth || !sessaoAuth.user) return;
 
             try {
                 const { data, error } = await supabaseClient
@@ -1163,15 +1328,15 @@
                     .order('created_at', { ascending: false });
 
                 if (error) {
-                    mostrarAviso("Erro ao carregar desejos (confira se criou a tabela wishlist no Supabase): " + error.message);
-                    document.getElementById('gridDesejos').innerHTML = `<div class="text-center py-8 text-zinc-400 text-xs">Tabela wishlist ainda não disponível.</div>`;
+                    mostrarAviso("Erro ao carregar desejos: " + error.message);
+                    document.getElementById('gridDesejos').innerHTML = `<div class="text-center py-8 text-zinc-400 text-xs">Tabela wishlist indisponível.</div>`;
                     return;
                 }
 
                 esconderAviso();
                 listaDesejosGlobal = data || [];
-                renderizarListaDesejos(listaDesejosGlobal);
                 atualizarResumoDesejos(listaDesejosGlobal);
+                filtrarDesejos();
             } catch (err) {
                 mostrarAviso("Falha inesperada ao carregar desejos: " + err.message);
             }
@@ -1181,18 +1346,18 @@
             document.getElementById('totalDesejos').innerHTML = `${desejos.length} <span class="text-sm font-normal text-zinc-400">alvos</span>`;
             const totalAlvo = desejos.reduce((acc, curr) => acc + Number(curr.target_value || 0), 0);
             document.getElementById('valorDesejos').textContent = `R$ ${totalAlvo.toFixed(2)}`;
-            document.getElementById('contadorDesejos').textContent = `Exibindo ${desejos.length} itens`;
         }
 
         function filtrarDesejos() {
-            const termo = document.getElementById('inputBuscaDesejos').value.toLowerCase();
+            const termo = (document.getElementById('inputBuscaDesejos').value || '').toLowerCase();
             const filtradas = listaDesejosGlobal.filter(d =>
                 (d.team_name && d.team_name.toLowerCase().includes(termo)) ||
                 (d.season && String(d.season).toLowerCase().includes(termo)) ||
                 (d.supplier && d.supplier.toLowerCase().includes(termo))
             );
-            renderizarListaDesejos(filtradas);
-            document.getElementById('contadorDesejos').textContent = `Exibindo ${filtradas.length} itens`;
+            const ordenadas = ordenarListaPorAno(filtradas, ordemAnoDesejos);
+            renderizarListaDesejos(ordenadas);
+            document.getElementById('contadorDesejos').textContent = `Exibindo ${ordenadas.length} itens`;
         }
 
         function renderizarListaDesejos(desejos) {
@@ -1268,7 +1433,7 @@
         }
 
         async function moverDesejoParaColecao() {
-            if (!supabaseClient || !desejoSelecionado) return;
+            if (!supabaseClient || !desejoSelecionado || !sessaoAuth || !sessaoAuth.user) return;
             if (!confirm(`Mover "${desejoSelecionado.team_name} (${desejoSelecionado.season})" para a sua Coleção Real?`)) return;
 
             const btn = document.getElementById('btnMoverParaColecao');
@@ -1282,6 +1447,7 @@
                     : (info.observacoes || 'Conquistado da lista de desejos');
 
                 const novaPeca = {
+                    user_id: sessaoAuth.user.id,
                     team_name: desejoSelecionado.team_name,
                     season: desejoSelecionado.season,
                     kit_type: desejoSelecionado.kit_type || 'Titular',
@@ -1497,18 +1663,18 @@
             document.getElementById('totalPecas').innerHTML = `${camisas.length} <span class="text-sm font-normal text-zinc-400">peças</span>`;
             const totalValor = camisas.reduce((acc, curr) => acc + Number(curr.market_value || 0), 0);
             document.getElementById('valorTotal').textContent = `R$ ${totalValor.toFixed(2)}`;
-            document.getElementById('contadorFiltro').textContent = `Exibindo ${camisas.length} itens`;
         }
 
         function filtrarCamisas() {
-            const termo = document.getElementById('inputBusca').value.toLowerCase();
+            const termo = (document.getElementById('inputBusca').value || '').toLowerCase();
             const filtradas = listaCamisasGlobal.filter(c =>
                 (c.team_name && c.team_name.toLowerCase().includes(termo)) ||
                 (c.season && String(c.season).toLowerCase().includes(termo)) ||
                 (c.supplier && c.supplier.toLowerCase().includes(termo))
             );
-            renderizarLista(filtradas);
-            document.getElementById('contadorFiltro').textContent = `Exibindo ${filtradas.length} itens`;
+            const ordenadas = ordenarListaPorAno(filtradas, ordemAnoCamisas);
+            renderizarLista(ordenadas);
+            document.getElementById('contadorFiltro').textContent = `Exibindo ${ordenadas.length} itens`;
         }
 
         function processarFotoCostas(event) {
@@ -1643,6 +1809,11 @@
                 mudarAba('config');
                 return;
             }
+            if (!sessaoAuth || !sessaoAuth.user) {
+                alert("Faça login antes de salvar.");
+                mudarAba('usuario');
+                return;
+            }
 
             const btn = document.getElementById('btnSalvarCadastro');
             btn.disabled = true;
@@ -1673,6 +1844,7 @@
                 if (destinoCadastroAtual === 'desejo') {
                     const notesFinal = backImageUrl ? `${historiaDigitada}||COSTAS:${backImageUrl}` : historiaDigitada;
                     const novoDesejo = {
+                        user_id: sessaoAuth.user.id,
                         team_name: teamName,
                         season: season,
                         kit_type: kitType,
@@ -1692,6 +1864,7 @@
                 } else {
                     const subtitleFinal = backImageUrl ? `${historiaDigitada}||COSTAS:${backImageUrl}` : historiaDigitada;
                     const novaPeca = {
+                        user_id: sessaoAuth.user.id,
                         team_name: teamName,
                         season: season,
                         kit_type: kitType,
