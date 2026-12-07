@@ -14,6 +14,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
 <body class="bg-[#0f1712] text-zinc-100 min-h-screen flex flex-col">
@@ -397,22 +399,39 @@
     <!-- MODAL DE DETALHES E EDIÇÃO -->
     <div id="modalDetalhes" onclick="fecharModalSeFundo(event)" style="display: none;" class="fixed inset-0 z-50 bg-black/80 items-center justify-center p-4 overflow-y-auto">
         <div class="bg-[#163022] border border-[#2d5743] rounded-3xl max-w-md w-full overflow-hidden shadow-2xl my-auto">
-            <div class="relative bg-[#0f1712] flex flex-col items-center">
-                <div class="relative w-full flex items-center justify-center bg-[#0f1712]">
-                    <img id="detImagem" src="" onclick="abrirZoomFoto()" title="Clique para ampliar e dar zoom" alt="Camisa" class="w-full max-h-64 object-contain bg-[#0f1712] cursor-zoom-in">
-                    <button type="button" onclick="abrirZoomFoto()" class="absolute bottom-2.5 right-2.5 bg-black/75 hover:bg-black text-[#C8E84B] border border-[#2d5743] px-2.5 py-1 rounded-xl text-[11px] font-bold">
-                        🔍 Zoom
-                    </button>
+            <div class="relative bg-[#0f1712] flex flex-col items-center select-none">
+                <!-- Carrossel com deslize lateral (swipe) -->
+                <div id="carrosselFotosModal" onscroll="aoDeslizarCarrosselModal()" class="w-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar">
+                    <div class="w-full shrink-0 snap-center flex items-center justify-center bg-[#0f1712] min-h-[240px] max-h-64">
+                        <img id="detImagem" src="" onclick="abrirZoomFoto()" title="Clique para ampliar e dar zoom" alt="Frente da camisa" class="w-full max-h-64 object-contain bg-[#0f1712] cursor-zoom-in">
+                    </div>
+                    <div id="slideCostasModal" class="hidden w-full shrink-0 snap-center flex items-center justify-center bg-[#0f1712] min-h-[240px] max-h-64">
+                        <img id="detImagemCostas" src="" onclick="abrirZoomFoto()" title="Clique para ampliar e dar zoom" alt="Costas da camisa" class="w-full max-h-64 object-contain bg-[#0f1712] cursor-zoom-in">
+                    </div>
                 </div>
-                <button type="button" onclick="fecharDetalhes()" class="absolute top-3 right-3 bg-[#163022] text-white px-3 py-1 rounded-full border border-[#2d5743] text-xs font-bold">
+
+                <!-- Setinhas flutuantes nas laterais -->
+                <button type="button" id="btnSetaEsquerdaModal" onclick="navegarFotoModal(-1)" aria-label="Foto anterior" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 flex items-center justify-center text-lg font-bold shadow-lg transition active:scale-95">
+                    ‹
+                </button>
+                <button type="button" id="btnSetaDireitaModal" onclick="navegarFotoModal(1)" aria-label="Próxima foto" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 flex items-center justify-center text-lg font-bold shadow-lg transition active:scale-95">
+                    ›
+                </button>
+
+                <!-- Botão fechar -->
+                <button type="button" onclick="fecharDetalhes()" class="absolute top-3 right-3 z-10 bg-[#163022] text-white px-3 py-1 rounded-full border border-[#2d5743] text-xs font-bold">
                     ✕
                 </button>
-                <div id="barraLadosModal" class="flex items-center gap-2 py-2.5 px-3 bg-[#163022] w-full justify-center border-t border-[#2d5743]">
-                    <button type="button" id="btnLadoFrente" onclick="trocarLadoModal('frente')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#C8E84B] text-[#1B3B2B]">
-                        Frente
-                    </button>
-                    <button type="button" id="btnLadoCostas" onclick="trocarLadoModal('costas')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#254837] text-zinc-200">
-                        Costas
+
+                <!-- Indicador discreto + botão Zoom -->
+                <div class="w-full flex items-center justify-between px-4 py-2 bg-[#163022] border-t border-[#2d5743]">
+                    <div class="flex items-center gap-2">
+                        <span id="dotFoto0" class="w-2.5 h-2.5 rounded-full bg-[#C8E84B] transition-all"></span>
+                        <span id="dotFoto1" class="hidden w-2 h-2 rounded-full bg-zinc-500 transition-all"></span>
+                        <span id="labelLadoAtualModal" class="text-[11px] font-semibold text-zinc-300 ml-1">Frente</span>
+                    </div>
+                    <button type="button" onclick="abrirZoomFoto()" class="bg-[#0f1712] hover:bg-black text-[#C8E84B] border border-[#2d5743] px-2.5 py-1 rounded-xl text-[11px] font-bold">
+                        🔍 Zoom
                     </button>
                 </div>
             </div>
@@ -556,7 +575,7 @@
     <script>
         const DEFAULT_SB_URL = 'https://hdwalxoaalbgyebfwenb.supabase.co';
         const DEFAULT_SB_KEY = 'sb_publishable_sza7rhVtjIenFp1In2OLIA_sAI7UImM';
-        const EMAIL_ADMIN = 'com.marques@hotmail.com'; // 
+        const EMAIL_ADMIN = 'com.marques@hotmail.com';
         const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200';
         const DEFAULT_JERSEY_IMG = 'https://images.unsplash.com/photo-1518063319789-7217e6a22700?w=500';
 
@@ -565,14 +584,16 @@
         let listaExibidaAtual = [];
         let listaDesejosGlobal = [];
         let listaDesejosExibida = [];
-        let ordemAnoCamisas = 'asc'; // 'asc' (crescente) | 'desc' (decrescente)
-        let ordemAnoDesejos = 'asc'; // 'asc' (crescente) | 'desc' (decrescente)
+        let ordemAnoCamisas = 'asc';
+        let ordemAnoDesejos = 'asc';
         let camisaSelecionada = null;
         let desejoSelecionado = null;
-        let destinoCadastroAtual = 'colecao'; // 'colecao' | 'desejo'
+        let destinoCadastroAtual = 'colecao';
         let abaAtivaAtual = 'colecao';
         let fotoFrenteAtual = '';
         let fotoCostasAtual = '';
+        let ladoAtualModal = 'frente'; // 'frente' | 'costas'
+        let scrollDebounceModal = null;
         let sessaoAuth = null;
         let usuarioLogado = null;
         let fotoUsuarioPreviewUrl = '';
@@ -791,11 +812,18 @@
             aplicarTransformacaoZoom();
         }
 
+        function obterSrcFotoAtivaModal() {
+            if (ladoAtualModal === 'costas' && fotoCostasAtual) {
+                return document.getElementById('detImagemCostas').src || fotoCostasAtual;
+            }
+            return document.getElementById('detImagem').src || fotoFrenteAtual;
+        }
+
         function abrirZoomFoto() {
-            const srcAtual = document.getElementById('detImagem').src;
+            const srcAtual = obterSrcFotoAtivaModal();
             if (!srcAtual) return;
 
-            const ehCostas = Boolean(fotoCostasAtual) && srcAtual === fotoCostasAtual;
+            const ehCostas = ladoAtualModal === 'costas' && Boolean(fotoCostasAtual);
             document.getElementById('zoomLadoLabel').textContent = ehCostas ? 'Costas' : 'Frente';
             document.getElementById('zoomImagem').src = srcAtual;
             resetarZoom();
@@ -1431,7 +1459,6 @@
             fotoFrenteAtual = info.frenteUrl;
             fotoCostasAtual = info.costasUrl;
 
-            document.getElementById('detImagem').src = fotoFrenteAtual;
             document.getElementById('detBadge').textContent = `Desejo • ${desejo.kit_type || 'Titular'} • ${desejo.season}`;
             document.getElementById('detValor').textContent = `Alvo R$ ${Number(desejo.target_value || 0).toFixed(2)}`;
             document.getElementById('detClube').textContent = desejo.team_name || '';
@@ -1439,8 +1466,6 @@
             document.getElementById('detFornecedora').textContent = desejo.supplier || 'Não informada';
             document.getElementById('detTamanho').textContent = desejo.size || 'Não informado';
 
-            document.getElementById('barraLadosModal').classList.remove('hidden');
-            atualizarBotoesLado();
             document.getElementById('btnEditarCamisa').classList.add('hidden');
             document.getElementById('btnMoverParaColecao').classList.remove('hidden');
             document.getElementById('btnExcluirCamisa').onclick = () => excluirDesejo(desejo.id);
@@ -1448,6 +1473,7 @@
             document.getElementById('modoVisualizacao').classList.remove('hidden');
             document.getElementById('modoEdicao').classList.add('hidden');
             document.getElementById('modalDetalhes').style.display = 'flex';
+            configurarCarrosselModal(fotoFrenteAtual, fotoCostasAtual);
         }
 
         async function excluirDesejo(id) {
@@ -1507,24 +1533,95 @@
             }
         }
 
-        // --- FUNÇÕES DO MODAL DE CAMISAS DA COLEÇÃO ---
-        function atualizarBotoesLado() {
-            const btnFrente = document.getElementById('btnLadoFrente');
-            const btnCostas = document.getElementById('btnLadoCostas');
-            const ativo = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#C8E84B] text-[#1B3B2B]";
-            const disponivel = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#254837] text-zinc-200 hover:bg-[#2d5743] cursor-pointer";
-            const indisponivel = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#0f1712] text-zinc-600 cursor-not-allowed";
+        // --- FUNÇÕES DO CARROSSEL E MODAL DE CAMISAS ---
+        function atualizarIndicadoresLadoModal(lado) {
+            ladoAtualModal = (lado === 'costas' && fotoCostasAtual) ? 'costas' : 'frente';
+            const isCostas = ladoAtualModal === 'costas';
+            const temCostas = Boolean(fotoCostasAtual);
 
-            const mostrandoCostas = document.getElementById('detImagem').src === fotoCostasAtual && Boolean(fotoCostasAtual);
-            btnFrente.className = mostrandoCostas ? disponivel : ativo;
+            const dot0 = document.getElementById('dotFoto0');
+            const dot1 = document.getElementById('dotFoto1');
+            const labelLado = document.getElementById('labelLadoAtualModal');
+            const setaEsq = document.getElementById('btnSetaEsquerdaModal');
+            const setaDir = document.getElementById('btnSetaDireitaModal');
 
-            if (fotoCostasAtual) {
-                btnCostas.disabled = false;
-                btnCostas.className = mostrandoCostas ? ativo : disponivel;
-            } else {
-                btnCostas.disabled = true;
-                btnCostas.className = indisponivel;
+            if (labelLado) {
+                labelLado.textContent = isCostas ? 'Costas' : 'Frente';
             }
+
+            if (dot0 && dot1) {
+                dot1.classList.toggle('hidden', !temCostas);
+                dot0.className = isCostas
+                    ? 'w-2 h-2 rounded-full bg-zinc-500 transition-all'
+                    : 'w-2.5 h-2.5 rounded-full bg-[#C8E84B] transition-all';
+                dot1.className = isCostas
+                    ? 'w-2.5 h-2.5 rounded-full bg-[#C8E84B] transition-all'
+                    : 'w-2 h-2 rounded-full bg-zinc-500 transition-all';
+            }
+
+            if (setaEsq && setaDir) {
+                setaEsq.classList.toggle('hidden', !temCostas);
+                setaDir.classList.toggle('hidden', !temCostas);
+            }
+        }
+
+        function configurarCarrosselModal(urlFrente, urlCostas) {
+            const carrossel = document.getElementById('carrosselFotosModal');
+            const imgFrente = document.getElementById('detImagem');
+            const slideCostas = document.getElementById('slideCostasModal');
+            const imgCostas = document.getElementById('detImagemCostas');
+
+            imgFrente.src = urlFrente || '';
+            const temCostas = Boolean(urlCostas && urlCostas.trim() !== '');
+
+            if (temCostas) {
+                imgCostas.src = urlCostas;
+                slideCostas.classList.remove('hidden');
+            } else {
+                imgCostas.src = '';
+                slideCostas.classList.add('hidden');
+            }
+
+            atualizarIndicadoresLadoModal('frente');
+
+            requestAnimationFrame(() => {
+                if (carrossel) {
+                    carrossel.scrollTo({ left: 0, behavior: 'auto' });
+                }
+            });
+        }
+
+        function irParaLadoCarrossel(lado, smooth = true) {
+            const carrossel = document.getElementById('carrosselFotosModal');
+            if (!carrossel) return;
+
+            const alvoCostas = lado === 'costas' && Boolean(fotoCostasAtual);
+            const largura = carrossel.clientWidth || 1;
+
+            carrossel.scrollTo({
+                left: alvoCostas ? largura : 0,
+                behavior: smooth ? 'smooth' : 'auto'
+            });
+
+            atualizarIndicadoresLadoModal(alvoCostas ? 'costas' : 'frente');
+        }
+
+        function navegarFotoModal(direcao) {
+            if (!fotoCostasAtual) return;
+            const proximoLado = ladoAtualModal === 'frente' ? 'costas' : 'frente';
+            irParaLadoCarrossel(proximoLado, true);
+        }
+
+        function aoDeslizarCarrosselModal() {
+            if (!fotoCostasAtual) return;
+            clearTimeout(scrollDebounceModal);
+            scrollDebounceModal = setTimeout(() => {
+                const carrossel = document.getElementById('carrosselFotosModal');
+                if (!carrossel) return;
+                const largura = carrossel.clientWidth || 1;
+                const indice = Math.round(carrossel.scrollLeft / largura);
+                atualizarIndicadoresLadoModal(indice >= 1 ? 'costas' : 'frente');
+            }, 60);
         }
 
         function abrirDetalhesPorIndice(idx) {
@@ -1537,7 +1634,6 @@
             fotoFrenteAtual = info.frenteUrl;
             fotoCostasAtual = info.costasUrl;
 
-            document.getElementById('detImagem').src = fotoFrenteAtual;
             document.getElementById('detBadge').textContent = `${camisa.kit_type || 'Titular'} • ${camisa.season}`;
             document.getElementById('detValor').textContent = `R$ ${Number(camisa.market_value || 0).toFixed(2)}`;
             document.getElementById('detClube').textContent = camisa.team_name || '';
@@ -1545,15 +1641,14 @@
             document.getElementById('detFornecedora').textContent = camisa.supplier || 'Não informada';
             document.getElementById('detTamanho').textContent = camisa.size || 'Não informado';
 
-            document.getElementById('barraLadosModal').classList.remove('hidden');
             document.getElementById('btnEditarCamisa').classList.remove('hidden');
             document.getElementById('btnMoverParaColecao').classList.add('hidden');
-            atualizarBotoesLado();
             document.getElementById('btnExcluirCamisa').onclick = () => excluirCamisa(camisa.id);
 
             document.getElementById('modoVisualizacao').classList.remove('hidden');
             document.getElementById('modoEdicao').classList.add('hidden');
             document.getElementById('modalDetalhes').style.display = 'flex';
+            configurarCarrosselModal(fotoFrenteAtual, fotoCostasAtual);
         }
 
         function abrirModoEdicao() {
@@ -1579,6 +1674,7 @@
         function cancelarEdicao() {
             document.getElementById('modoEdicao').classList.add('hidden');
             document.getElementById('modoVisualizacao').classList.remove('hidden');
+            configurarCarrosselModal(fotoFrenteAtual, fotoCostasAtual);
         }
 
         function previewEdicaoCostas(event) {
@@ -1586,7 +1682,9 @@
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
-                document.getElementById('detImagem').src = e.target.result;
+                fotoCostasAtual = e.target.result;
+                configurarCarrosselModal(fotoFrenteAtual, fotoCostasAtual);
+                irParaLadoCarrossel('costas', false);
                 document.getElementById('statusEditCostas').textContent = `Nova foto selecionada: ${file.name}`;
             };
             reader.readAsDataURL(file);
@@ -1634,7 +1732,6 @@
                 camisaSelecionada = data || { ...camisaSelecionada, ...atualizacao };
                 fotoCostasAtual = costasUrlFinal;
 
-                document.getElementById('detImagem').src = fotoFrenteAtual;
                 document.getElementById('detBadge').textContent = `${camisaSelecionada.kit_type || 'Titular'} • ${camisaSelecionada.season}`;
                 document.getElementById('detValor').textContent = `R$ ${Number(camisaSelecionada.market_value || 0).toFixed(2)}`;
                 document.getElementById('detClube').textContent = camisaSelecionada.team_name || '';
@@ -1642,7 +1739,7 @@
                 document.getElementById('detFornecedora').textContent = camisaSelecionada.supplier || 'Não informada';
                 document.getElementById('detTamanho').textContent = camisaSelecionada.size || 'Não informado';
 
-                atualizarBotoesLado();
+                configurarCarrosselModal(fotoFrenteAtual, fotoCostasAtual);
                 cancelarEdicao();
                 await carregarCamisas();
                 alert("Camisa atualizada com sucesso!");
@@ -1654,21 +1751,14 @@
             }
         }
 
-        function trocarLadoModal(lado) {
-            if (lado === 'frente') {
-                document.getElementById('detImagem').src = fotoFrenteAtual;
-                atualizarBotoesLado();
-            } else if (lado === 'costas' && fotoCostasAtual) {
-                document.getElementById('detImagem').src = fotoCostasAtual;
-                atualizarBotoesLado();
-            }
-        }
-
         function fecharDetalhes() {
             fecharZoomFoto();
             document.getElementById('modalDetalhes').style.display = 'none';
             camisaSelecionada = null;
             desejoSelecionado = null;
+            fotoFrenteAtual = '';
+            fotoCostasAtual = '';
+            ladoAtualModal = 'frente';
         }
 
         function fecharModalSeFundo(event) {
@@ -1916,3 +2006,6 @@
     </script>
 </body>
 </html>
+```[cite: 2]
+
+Quando publicares e testares no telemóvel, diz-me como ficou o deslize e se há mais algum ajuste que tenhas anotado!
