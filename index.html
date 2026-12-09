@@ -543,20 +543,31 @@
         </div>
     </div>
 
-    <!-- JANELA FLUTUANTE DE ZOOM DA FOTO -->
+    <!-- JANELA FLUTUANTE DE ZOOM DA FOTO (COM SWIPE E SETAS PARA FRENTE/COSTAS) -->
     <div id="modalZoomFoto" onclick="fecharZoomSeFundo(event)" style="display: none;" class="fixed inset-0 z-[60] bg-black/95 flex-col justify-between p-4 select-none">
         <div class="flex items-center justify-between gap-2 max-w-3xl w-full mx-auto z-10">
-            <div class="flex items-center gap-2 bg-[#163022]/90 border border-[#2d5743] px-3 py-1.5 rounded-2xl">
+            <button type="button" id="btnAlternarLadoZoom" onclick="alternarLadoNoZoom()" class="flex items-center gap-2 bg-[#163022]/90 hover:bg-[#254837] border border-[#2d5743] px-3 py-1.5 rounded-2xl transition">
+                <span id="zoomDot0" class="w-2 h-2 rounded-full bg-[#C8E84B]"></span>
+                <span id="zoomDot1" class="hidden w-2 h-2 rounded-full bg-zinc-500"></span>
                 <span id="zoomLadoLabel" class="text-xs font-extrabold text-[#C8E84B] uppercase">Frente</span>
+                <span class="text-zinc-500 text-xs">•</span>
                 <span id="zoomNivelLabel" class="text-xs font-bold text-zinc-300">1.0x</span>
-            </div>
+            </button>
             <button type="button" onclick="fecharZoomFoto()" class="bg-[#163022] hover:bg-[#254837] text-white border border-[#2d5743] px-3.5 py-1.5 rounded-2xl text-xs font-extrabold">
                 ✕ Fechar
             </button>
         </div>
 
         <div id="zoomViewport" class="flex-1 w-full max-w-3xl mx-auto my-3 overflow-hidden rounded-3xl border border-[#2d5743]/60 bg-[#080d0a] flex items-center justify-center relative">
-            <img id="zoomImagem" src="" onpointerdown="iniciarArrastoZoom(event)" onpointermove="moverArrastoZoom(event)" onpointerup="pararArrastoZoom()" onpointercancel="pararArrastoZoom()" onclick="alternarZoomRapido(event)" alt="Zoom da camisa" class="max-h-full max-w-full object-contain transition-transform duration-150 ease-out touch-none cursor-zoom-in">
+            <img id="zoomImagem" src="" onpointerdown="iniciarInteracaoZoom(event)" onpointermove="moverInteracaoZoom(event)" onpointerup="finalizarInteracaoZoom(event)" onpointercancel="finalizarInteracaoZoom(event)" onclick="alternarZoomRapido(event)" alt="Zoom da camisa" class="max-h-full max-w-full object-contain transition-transform duration-150 ease-out touch-none cursor-zoom-in">
+
+            <!-- Setas flutuantes laterais no Zoom -->
+            <button type="button" id="btnSetaEsquerdaZoom" onclick="alternarLadoNoZoom()" aria-label="Foto anterior no zoom" class="hidden absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/70 hover:bg-black text-white border border-white/25 flex items-center justify-center text-xl font-bold shadow-lg transition active:scale-95">
+                ‹
+            </button>
+            <button type="button" id="btnSetaDireitaZoom" onclick="alternarLadoNoZoom()" aria-label="Próxima foto no zoom" class="hidden absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/70 hover:bg-black text-white border border-white/25 flex items-center justify-center text-xl font-bold shadow-lg transition active:scale-95">
+                ›
+            </button>
         </div>
 
         <div class="flex items-center justify-center gap-2.5 max-w-3xl w-full mx-auto z-10">
@@ -599,11 +610,14 @@
         let fotoUsuarioPreviewUrl = '';
         let fotoEditarPerfilPreviewUrl = '';
 
-        // Estado da janela flutuante de zoom
+        // Estado da janela flutuante de zoom e swipe
         let zoomEscala = 1;
         let zoomOffsetX = 0;
         let zoomOffsetY = 0;
         let arrastandoZoom = false;
+        let swipeZoomAtivo = false;
+        let ponteiroInicioX = 0;
+        let ponteiroInicioY = 0;
         let arrastoInicioX = 0;
         let arrastoInicioY = 0;
         let moveuNoArrasto = false;
@@ -783,33 +797,61 @@
             }
         }
 
-        function iniciarArrastoZoom(event) {
-            if (zoomEscala <= 1) return;
-            arrastandoZoom = true;
+        function iniciarInteracaoZoom(event) {
+            ponteiroInicioX = event.clientX;
+            ponteiroInicioY = event.clientY;
             moveuNoArrasto = false;
-            arrastoInicioX = event.clientX - zoomOffsetX;
-            arrastoInicioY = event.clientY - zoomOffsetY;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            aplicarTransformacaoZoom();
-        }
 
-        function moverArrastoZoom(event) {
-            if (!arrastandoZoom || zoomEscala <= 1) return;
-            const novoX = event.clientX - arrastoInicioX;
-            const novoY = event.clientY - arrastoInicioY;
-            if (Math.abs(novoX - zoomOffsetX) > 3 || Math.abs(novoY - zoomOffsetY) > 3) {
-                moveuNoArrasto = true;
+            if (zoomEscala > 1) {
+                arrastandoZoom = true;
+                swipeZoomAtivo = false;
+                arrastoInicioX = event.clientX - zoomOffsetX;
+                arrastoInicioY = event.clientY - zoomOffsetY;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                aplicarTransformacaoZoom();
+            } else if (fotoCostasAtual) {
+                swipeZoomAtivo = true;
+                arrastandoZoom = false;
+                event.currentTarget.setPointerCapture(event.pointerId);
             }
-            const limite = 180 * (zoomEscala - 1);
-            zoomOffsetX = Math.max(-limite, Math.min(limite, novoX));
-            zoomOffsetY = Math.max(-limite, Math.min(limite, novoY));
-            aplicarTransformacaoZoom();
         }
 
-        function pararArrastoZoom() {
-            if (!arrastandoZoom) return;
-            arrastandoZoom = false;
-            aplicarTransformacaoZoom();
+        function moverInteracaoZoom(event) {
+            if (arrastandoZoom && zoomEscala > 1) {
+                const novoX = event.clientX - arrastoInicioX;
+                const novoY = event.clientY - arrastoInicioY;
+                if (Math.abs(novoX - zoomOffsetX) > 3 || Math.abs(novoY - zoomOffsetY) > 3) {
+                    moveuNoArrasto = true;
+                }
+                const limite = 180 * (zoomEscala - 1);
+                zoomOffsetX = Math.max(-limite, Math.min(limite, novoX));
+                zoomOffsetY = Math.max(-limite, Math.min(limite, novoY));
+                aplicarTransformacaoZoom();
+            } else if (swipeZoomAtivo && zoomEscala === 1) {
+                const deltaX = event.clientX - ponteiroInicioX;
+                if (Math.abs(deltaX) > 8) {
+                    moveuNoArrasto = true;
+                    const deslocamentoPreview = Math.max(-90, Math.min(90, deltaX * 0.45));
+                    document.getElementById('zoomImagem').style.transform = `translate(${deslocamentoPreview}px, 0px) scale(1)`;
+                }
+            }
+        }
+
+        function finalizarInteracaoZoom(event) {
+            if (arrastandoZoom) {
+                arrastandoZoom = false;
+                aplicarTransformacaoZoom();
+            }
+            if (swipeZoomAtivo) {
+                swipeZoomAtivo = false;
+                const deltaX = (event && typeof event.clientX === 'number')
+                    ? (event.clientX - ponteiroInicioX)
+                    : 0;
+                aplicarTransformacaoZoom();
+                if (Math.abs(deltaX) >= 45 && fotoCostasAtual) {
+                    alternarLadoNoZoom();
+                }
+            }
         }
 
         function obterSrcFotoAtivaModal() {
@@ -819,13 +861,48 @@
             return document.getElementById('detImagem').src || fotoFrenteAtual;
         }
 
-        function abrirZoomFoto() {
+        function sincronizarVisualZoom() {
             const srcAtual = obterSrcFotoAtivaModal();
             if (!srcAtual) return;
 
             const ehCostas = ladoAtualModal === 'costas' && Boolean(fotoCostasAtual);
+            const temCostas = Boolean(fotoCostasAtual);
+
             document.getElementById('zoomLadoLabel').textContent = ehCostas ? 'Costas' : 'Frente';
             document.getElementById('zoomImagem').src = srcAtual;
+
+            const dot0 = document.getElementById('zoomDot0');
+            const dot1 = document.getElementById('zoomDot1');
+            const setaEsq = document.getElementById('btnSetaEsquerdaZoom');
+            const setaDir = document.getElementById('btnSetaDireitaZoom');
+
+            if (dot0 && dot1) {
+                dot1.classList.toggle('hidden', !temCostas);
+                dot0.className = ehCostas ? 'w-2 h-2 rounded-full bg-zinc-500' : 'w-2.5 h-2.5 rounded-full bg-[#C8E84B]';
+                dot1.className = ehCostas ? 'w-2.5 h-2.5 rounded-full bg-[#C8E84B]' : 'w-2 h-2 rounded-full bg-zinc-500';
+            }
+
+            if (setaEsq && setaDir) {
+                setaEsq.classList.toggle('hidden', !temCostas);
+                setaDir.classList.toggle('hidden', !temCostas);
+            }
+        }
+
+        function alternarLadoNoZoom() {
+            if (!fotoCostasAtual) return;
+            const proximoLado = ladoAtualModal === 'frente' ? 'costas' : 'frente';
+            irParaLadoCarrossel(proximoLado, false);
+            zoomOffsetX = 0;
+            zoomOffsetY = 0;
+            sincronizarVisualZoom();
+            aplicarTransformacaoZoom();
+        }
+
+        function abrirZoomFoto() {
+            const srcAtual = obterSrcFotoAtivaModal();
+            if (!srcAtual) return;
+
+            sincronizarVisualZoom();
             resetarZoom();
             document.getElementById('modalZoomFoto').style.display = 'flex';
         }
@@ -842,8 +919,11 @@
         }
 
         document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape' && document.getElementById('modalZoomFoto').style.display === 'flex') {
+            if (document.getElementById('modalZoomFoto').style.display !== 'flex') return;
+            if (event.key === 'Escape') {
                 fecharZoomFoto();
+            } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && fotoCostasAtual) {
+                alternarLadoNoZoom();
             }
         });
 
@@ -2006,6 +2086,3 @@
     </script>
 </body>
 </html>
-
-
-
